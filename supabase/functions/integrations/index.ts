@@ -114,11 +114,12 @@ Deno.serve(async (req) => {
     if (BILLABLE.has(op) && !ownKey) {
       // Same tier resolution as send-email: the org's plan decides the ceiling.
       let paid = false;
+      const licensees = [userId];
       const orgId = profile.org_id as string;
       if (orgId && orgId !== "default") {
         const { data: org } = await supa
           .from("organizations")
-          .select("plan, plan_status")
+          .select("plan, plan_status, owner_id")
           .eq("id", orgId)
           .maybeSingle();
         const plan = org?.plan as string | undefined;
@@ -127,6 +128,20 @@ Deno.serve(async (req) => {
           !!plan &&
           plan !== "free" &&
           (status === "active" || status === "trialing" || status === "past_due");
+        if (typeof org?.owner_id === "string" && org.owner_id !== userId) licensees.push(org.owner_id);
+      }
+      // Freedom is a one-time licence, not an org plan. It counts as paid for
+      // its buyer and, as with cloud access (filey_org_owner_licensed), for
+      // everyone in the buyer's workspace. A failed read leaves the free ceiling.
+      if (!paid) {
+        const { data: licence } = await supa
+          .from("licenses")
+          .select("id")
+          .in("user_id", licensees)
+          .eq("status", "active")
+          .limit(1)
+          .maybeSingle();
+        paid = !!licence;
       }
       const limit = paid ? PAID_DAILY_ACTIONS : FREE_DAILY_ACTIONS;
       // Reserve before the provider call. Counting past audit rows lets

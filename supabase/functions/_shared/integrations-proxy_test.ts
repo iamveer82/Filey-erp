@@ -10,7 +10,7 @@ Deno.test("integration writes reserve quota before calling providers and fail cl
   Deno.serve = ((fn: typeof handler) => { handler = fn; return {}; }) as typeof Deno.serve;
   const calls: string[] = [];
   let permitted = false, quotaError = false, keyError = false, verifiedFactor = false;
-  let thrownDatabaseError = false, providerFailure = false, thrownProviderError = false, ownKey = false;
+  let thrownDatabaseError = false, providerFailure = false, thrownProviderError = false, ownKey = false, licensed = false;
   const privateDetail = "fixture-private-key-and-private-customer-address";
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
@@ -23,9 +23,14 @@ Deno.test("integration writes reserve quota before calling providers and fail cl
       return Response.json({ role: "owner", modules: null });
     }
     if (name === "integration_keys") return keyError ? Response.json({ message: "unavailable" }, { status: 503 }) : Response.json(ownKey ? { api_key: "fixture-own-provider-key" } : null);
-    if (name === "organizations") return Response.json({ plan: "free" });
+    if (name === "organizations") return Response.json({ plan: "free", owner_id: "fixture-owner" });
+    if (name === "licenses") {
+      assertEquals(url.searchParams.get("user_id"), "in.(fixture-user,fixture-owner)", "The buyer's licence covers their workspace");
+      assertEquals(url.searchParams.get("status"), "eq.active");
+      return Response.json(licensed ? { id: "fixture-licence" } : null);
+    }
     if (name === "filey_take_rate_limit") {
-      assertEquals(JSON.parse(String(init?.body)), { p_subject: "fixture-user", p_action: "integration_action", p_limit: 25, p_window_seconds: 86400 });
+      assertEquals(JSON.parse(String(init?.body)), { p_subject: "fixture-user", p_action: "integration_action", p_limit: licensed ? 2000 : 25, p_window_seconds: 86400 });
       return quotaError ? Response.json({ message: privateDetail }, { status: 503 }) : Response.json(permitted);
     }
     if (name === "audit_log") return new Response(null, { status: 201 });
@@ -92,7 +97,9 @@ Deno.test("integration writes reserve quota before calling providers and fail cl
     calls.length = 0; keyError = false; permitted = true;
     assertEquals((await handler(request())).status, 200);
     assertEquals(calls.indexOf("filey_take_rate_limit") < calls.indexOf("FIXTURE_TOOL"), true);
-    calls.length = 0;
+    calls.length = 0; licensed = true;
+    assertEquals((await handler(request())).status, 200, "A Freedom licence gets the paid daily ceiling");
+    licensed = false; calls.length = 0;
     assertEquals((await handler(request({ expected_org_id: "fixture-org" }))).status, 200);
     assertEquals(calls.indexOf("filey_take_rate_limit") < calls.indexOf("FIXTURE_TOOL"), true,
       "Current workspace intent preserves legitimate integrations");

@@ -290,6 +290,14 @@ it("opens each app's own page instead of starting a sign-in from the tile", asyn
   expect(opened).not.toHaveBeenCalled();
 });
 
+it("connects apps through Filey's key by default and still offers a personal key", async () => {
+  state.source = "platform";
+  show();
+  expect(await screen.findByText(/connect it through Filey/)).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: /^Gmail\..*Open its page$/ })).toHaveAttribute("href", "/integrations/app/gmail");
+  expect(screen.getByRole("button", { name: "Use your own Composio key" })).toBeInTheDocument();
+});
+
 it("discards search results and errors when the workspace changes", async () => {
   state.own = true; state.source = "own";
   const pending = deferred<[]>();

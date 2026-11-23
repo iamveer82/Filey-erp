@@ -532,8 +532,15 @@ export default function Integrations() {
             <div className="flex flex-wrap items-center gap-3 p-4">
               <Plug size={18} className="shrink-0 text-muted-foreground" />
               <div className="min-w-48 flex-1">
-                <h2 className="text-sm font-semibold">Connect your apps with Composio</h2>
-                <p className="mt-1 text-[13px] text-muted-foreground">Use your own Composio account to connect Gmail, Slack, Notion and other apps. Built-in connections work separately.</p>
+                <h2 className="text-sm font-semibold">Connect your apps</h2>
+                <p className="mt-1 text-[13px] text-muted-foreground">
+                  {source === "platform"
+                    ? "Click any app below to connect it through Filey. Have your own Composio account? You can use your own key instead."
+                    : source === "own"
+                    ? "Apps connect through your own Composio account. Remove your key to go back to Filey's connection."
+                    : "Add your own Composio API key to connect Gmail, Slack, Notion and other apps."}
+                  {" "}Built-in connections work separately.
+                </p>
               </div>
               <button
                 className="btn-secondary"
