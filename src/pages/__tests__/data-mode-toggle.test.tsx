@@ -116,8 +116,8 @@ it("keeps records on this device and says cloud mode is coming soon", async () =
   render(<DataModePanel />);
   expect(await screen.findByText("Filey Cloud")).toBeInTheDocument();
   expect(screen.getByText("Coming soon")).toBeInTheDocument();
-  expect(screen.getByText(/Cloud mode is coming soon\. Until then your records stay on this computer/)).toBeInTheDocument();
-  expect(screen.getByText(/Your records stay on this computer\. Cloud mode is coming soon\./)).toBeInTheDocument();
+  expect(screen.getByText(/Cloud mode is coming soon\. Until then your records stay on this device/)).toBeInTheDocument();
+  expect(screen.getByText(/Your records stay on this device\. Cloud mode is coming soon\./)).toBeInTheDocument();
   expect(screen.queryByRole("switch")).toBeNull();
 });
 

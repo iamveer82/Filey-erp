@@ -299,7 +299,7 @@ export default function DataModePanel() {
         title="Data and storage"
         description={cloudOn
           ? "Your records are in your Filey account. Turn this off to bring them back to this computer."
-          : "Your records stay on this computer. Cloud mode is coming soon."}
+          : "Your records stay on this device. Cloud mode is coming soon."}
       >
         {cloudOn ? (
           <>
@@ -350,7 +350,7 @@ export default function DataModePanel() {
                 </span>
               </div>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                Cloud mode is coming soon. Until then your records stay on this computer and work offline.
+                Cloud mode is coming soon. Until then your records stay on this device and work offline.
               </p>
             </div>
           </div>

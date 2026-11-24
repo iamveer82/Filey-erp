@@ -62,7 +62,7 @@ it("offers the 14-day trial on this device and marks cloud mode as coming soon",
   expect(screen.queryByRole("button", { name: /Use Filey Cloud/ })).toBeNull();
   expect(screen.getByText("Filey Cloud")).toBeInTheDocument();
   expect(screen.getByText("Coming soon")).toBeInTheDocument();
-  expect(screen.getByText("Cloud mode is coming soon. Until then your records stay on this computer.")).toBeInTheDocument();
+  expect(screen.getByText("Cloud mode is coming soon. Until then your records stay on this device.")).toBeInTheDocument();
 });
 
 it("offers the trial and Freedom for life at its real price", async () => {

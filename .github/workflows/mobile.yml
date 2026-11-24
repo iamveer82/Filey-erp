@@ -115,13 +115,13 @@ jobs:
               timeout 15 adb shell uiautomator dump /sdcard/filey-ui.xml > /dev/null || true
               timeout 5 adb exec-out cat /sdcard/filey-ui.xml \
                 > "mobile-smoke/android/$phase-ui.xml" || true
-              if grep -q 'Choose how your business data is stored.' \
+              if grep -q 'Your business data stays on this device.' \
                 "mobile-smoke/android/$phase-ui.xml"; then
                 break
               fi
               sleep 2
             done
-            grep -q 'Choose how your business data is stored.' "mobile-smoke/android/$phase-ui.xml"
+            grep -q 'Your business data stays on this device.' "mobile-smoke/android/$phase-ui.xml"
             sleep 3
             timeout 5 adb shell pidof com.filey.app > "mobile-smoke/android/$phase-pid.txt"
             test -s "mobile-smoke/android/$phase-pid.txt"

@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { HardDrive, Cloud, Check, ArrowRight } from "lucide-react";
 import { setDataMode } from "../lib/dataMode";
 import { cloudConfigured } from "../lib/supabase";
+import { isNativeApp } from "../lib/nativePlatform";
 import Logo from "../components/Logo";
 
 function choose(mode: "local" | "cloud") {
@@ -25,7 +26,7 @@ export default function SetupNotice() {
           <Logo size={48} />
           <h1 className="mt-4 text-[32px] font-semibold tracking-tight leading-none text-foreground">Filey</h1>
           <p className="mt-3 text-sm text-brand-500">
-            Your business data stays on this computer.
+            Your business data stays on this device.
           </p>
         </div>
 
@@ -57,7 +58,7 @@ export default function SetupNotice() {
                   <ul className="mt-3 space-y-1.5">
                     {[
                       "Every app: invoicing, CRM, inventory, accounting, Word, Sheets, PDF and Slides",
-                      "Works offline — your data stays on this computer",
+                      "Works offline — your data stays on this device",
                       "$1 of Filey AI to try the agent",
                       "Then Freedom: 1499 AED once, yours for life",
                     ].map((line) => (
@@ -97,7 +98,7 @@ export default function SetupNotice() {
                     </span>
                   </div>
                   <p className="text-[13px] text-brand-500">
-                    Cloud mode is coming soon. Until then your records stay on this computer.
+                    Cloud mode is coming soon. Until then your records stay on this device.
                   </p>
                 </div>
               </div>
@@ -133,9 +134,12 @@ export default function SetupNotice() {
           </>
         )}
 
-        <p className="mt-6 text-center text-xs text-brand-400">
-          You can move your data folder later in Settings.
-        </p>
+        {/* Phones keep data in the app's own storage; there is no folder to move. */}
+        {!isNativeApp() && (
+          <p className="mt-6 text-center text-xs text-brand-400">
+            You can move your data folder later in Settings.
+          </p>
+        )}
       </div>
     </div>
   );

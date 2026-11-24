@@ -5,7 +5,7 @@ const windows = process.platform === "win32";
 const result = spawnSync(
   windows ? "cmd.exe" : "sh",
   windows
-    ? ["/d", "/s", "/c", "gradlew.bat --no-daemon assembleDebug"]
+    ? ["/d", "/s", "/c", ".\\gradlew.bat --no-daemon assembleDebug"] // by path: cmd skips the cwd when NoDefaultCurrentDirectoryInExePath is set
     : ["./gradlew", "--no-daemon", "assembleDebug"],
   {
     cwd: fileURLToPath(new URL("../mobile/android/", import.meta.url)),

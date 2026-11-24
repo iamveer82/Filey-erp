@@ -28,7 +28,7 @@ do {
 let text = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
     .joined(separator: " ").lowercased()
     .replacingOccurrences(of: "[^a-z0-9]+", with: " ", options: .regularExpression)
-guard text.contains("choose how your business data is stored") else {
+guard text.contains("your business data stays on this device") else {
     fail("Filey's storage-choice screen is not visible yet.")
 }
 print("Filey's storage-choice screen is visible.")
