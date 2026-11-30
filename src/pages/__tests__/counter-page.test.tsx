@@ -12,6 +12,10 @@ import Counter from "../Counter";
 const modules = vi.hoisted(() => ({ pharmaMode: false }));
 vi.mock("../../lib/modules", () => ({ useModules: () => ({ pharmaMode: modules.pharmaMode }) }));
 vi.mock("../../lib/auth", () => ({ useAuth: () => ({ user: { id: "me" } }) }));
+// jsdom has no canvas or camera: the photo arrives already shrunk, and an AI model is set up.
+const photo = vi.hoisted(() => ({ mediaType: "image/jpeg", dataBase64: "c2hlbGY=" }));
+vi.mock("../../lib/docScan", () => ({ photoToImage: async () => photo }));
+vi.mock("../../lib/ai", async (original) => ({ ...(await original<typeof import("../../lib/ai")>()), aiReady: () => true }));
 
 const today = todayYmd();
 const year = Number(today.slice(0, 4));
@@ -104,4 +108,27 @@ it("lists past receipts with payment and cashier filters, and reprints one", asy
   expect(screen.queryByText("R-6")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Print R-5" }));
   await waitFor(() => expect(print).toHaveBeenCalledWith(5));
+});
+
+it("adds the items the AI finds in a photo of the counter, and names what is not on the list", async () => {
+  const find = vi.spyOn(counter, "identifyInPhoto").mockResolvedValue({
+    picks: [{ product: products[0], qty: 2 }, { product: products[2], qty: 1 }], unknown: ["Blue pen"] });
+  view();
+  fireEvent.click(await screen.findByRole("button", { name: /Scan/ }));
+  fireEvent.change(await screen.findByLabelText("Upload a photo of the item"), { target: { files: [new File(["x"], "counter.jpg", { type: "image/jpeg" })] } });
+  expect(await screen.findByLabelText("Quantity of Paracetamol 500mg")).toHaveValue(2);
+  expect(screen.getByLabelText("Quantity of Cotton T-shirt")).toHaveValue(1);
+  expect(find).toHaveBeenCalledWith(photo, products);
+  expect(await screen.findByText(/Not in your items: Blue pen/)).toBeInTheDocument();
+  expect(screen.queryByLabelText("Upload a photo of the item")).toBeNull();
+});
+
+it("keeps the scanner open and says why when the photo matches nothing it can sell", async () => {
+  vi.spyOn(counter, "identifyInPhoto").mockResolvedValue({ picks: [{ product: products[1], qty: 1 }], unknown: [] });
+  view();
+  fireEvent.click(await screen.findByRole("button", { name: /Scan/ }));
+  fireEvent.change(await screen.findByLabelText("Upload a photo of the item"), { target: { files: [new File(["x"], "syrup.jpg", { type: "image/jpeg" })] } });
+  expect(await screen.findByRole("alert")).toHaveTextContent(/Only expired stock of Old syrup/);
+  expect(screen.queryByLabelText("Quantity of Old syrup")).toBeNull();
+  expect(screen.getByLabelText("Upload a photo of the item")).toBeInTheDocument();
 });

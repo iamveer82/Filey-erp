@@ -13,9 +13,10 @@ import BarcodeScanner from "../components/BarcodeScanner";
 import BatchesModal from "../components/BatchesModal";
 import { expiringBatches } from "../lib/batches";
 import {
-  cartTotal, counterMethods, findProducts, hasBatches, heldBills, isCounterSale, lineFor, lowStock, saveHeldBills, sellAtCounter, sellable,
+  cartTotal, counterMethods, findProducts, hasBatches, heldBills, identifyInPhoto, isCounterSale, lineFor, lowStock, saveHeldBills, sellAtCounter, sellable,
   type CartLine, type HeldBill,
 } from "../lib/counter";
+import { aiReady, type AiImage } from "../lib/ai";
 import { printSavedReceipt, receiptPrefs, saveReceiptPrefs, type ReceiptPrefs, type ReceiptWidth } from "../lib/receipt";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -49,6 +50,7 @@ function BillView({ pharma, india }: { pharma: boolean; india: boolean }) {
   const ccy = getDisplayCurrency();
   const m = (v: number) => money(v, ccy);
   const methods = counterMethods(india);
+  const noun = pharma ? "medicine" : "item";
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<CrmCustomer[]>([]);
   const [todaySales, setTodaySales] = useState<InvoiceDocSummary[]>([]);
@@ -86,19 +88,41 @@ function BillView({ pharma, india }: { pharma: boolean; india: boolean }) {
   const total = cartTotal(lines);
   const change = method === "cash" && tendered > total ? r2(tendered - total) : 0;
 
+  /** `cart` with `qty` more of `p`; throws when a batched product hasn't that much to sell. */
+  const put = (cart: CartLine[], p: Product, qty = 1): CartLine[] => {
+    const line = lineFor(p, today, qty);
+    if (line.batch) {
+      const inCart = cart.filter((l) => l.productId === p.id).reduce((s, l) => s + l.qty, 0);
+      if (inCart + qty > sellable(p, today)) throw new Error(`Only ${sellable(p, today)} of ${p.name} can be sold.`);
+    }
+    const at = cart.findIndex((l) => l.productId === p.id && l.batch === line.batch);
+    return at >= 0 ? cart.map((l, i) => (i === at ? { ...l, qty: l.qty + qty } : l)) : [...cart, line];
+  };
   const add = (p: Product) => {
     try {
-      const line = lineFor(p, today);
-      if (line.batch) {
-        const inCart = lines.filter((l) => l.productId === p.id).reduce((s, l) => s + l.qty, 0);
-        if (inCart + 1 > sellable(p, today)) throw new Error(`Only ${sellable(p, today)} of ${p.name} can be sold.`);
-      }
-      const at = lines.findIndex((l) => l.productId === p.id && l.batch === line.batch);
-      setLines(at >= 0 ? lines.map((l, i) => (i === at ? { ...l, qty: l.qty + 1 } : l)) : [...lines, line]);
+      setLines(put(lines, p));
       setDone(null);
       setQ("");
       search.current?.focus();
     } catch (e) { toast.error(errMsg(e)); }
+  };
+  /** A photo of the items: the AI model names them from the shop's own list, and they go on the bill. */
+  const fromPhoto = async (image: AiImage) => {
+    if (!aiReady()) throw new Error("Connect an AI model first (Settings → AI Assistant) to find items from a photo.");
+    const { picks, unknown } = await identifyInPhoto(image, products);
+    const added: string[] = [], problems: string[] = [];
+    let cart = lines;
+    for (const { product, qty } of picks) {
+      try { cart = put(cart, product, qty); added.push(qty > 1 ? `${product.name} × ${qty}` : product.name); } catch (e) { problems.push(errMsg(e)); }
+    }
+    const missing = unknown.length ? `Not in your ${noun}s: ${unknown.join(", ")}.` : "";
+    if (!added.length) throw new Error(problems.join(" ") || missing || `No ${noun} from your list is in the photo. Try a closer photo of the label, or search by name.`);
+    setLines(cart);
+    setDone(null);
+    setScan(false);
+    toast.success(`Added ${added.join(", ")}.`);
+    if (problems.length || missing) toast.info([...problems, missing].filter(Boolean).join(" "));
+    search.current?.focus();
   };
   const setLine = (i: number, patch: Partial<CartLine>) => setLines(lines.map((l, x) => (x === i ? { ...l, ...patch } : l)));
   const clear = () => { setLines([]); setCustomer(""); setPatient(""); setDoctor(""); setTendered(0); };
@@ -136,7 +160,6 @@ function BillView({ pharma, india }: { pharma: boolean; india: boolean }) {
   };
 
   const takings = todaySales.reduce((s, d) => s + (Number(d.total) || 0), 0);
-  const noun = pharma ? "medicine" : "item";
 
   return <>
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_400px]">
@@ -272,7 +295,7 @@ function BillView({ pharma, india }: { pharma: boolean; india: boolean }) {
       </aside>
     </div>
 
-    <BarcodeScanner open={scan} onClose={() => setScan(false)} title="Scan a barcode"
+    <BarcodeScanner open={scan} onClose={() => setScan(false)} title={`Scan a barcode or snap the ${noun}`} onPhoto={fromPhoto}
       onScan={(code) => { setScan(false); const hit = findProducts(products, code); if (hit.length === 1) add(hit[0]); else { setQ(code); toast.info(`No single match for ${code}.`); } }} />
     <BatchesModal product={batchesFor ? products.find((p) => p.id === batchesFor.id) ?? batchesFor : null} onClose={() => setBatchesFor(null)} onSaved={load} />
   </>;

@@ -29,6 +29,25 @@ export async function fileToImage(file: File): Promise<AiImage> {
   return first;
 }
 
+/** A photo or camera frame as a JPEG no larger than `max` px a side: phone photos run to
+ *  several MB, and the model reads a product label just as well at 1280 px. */
+export async function photoToImage(src: Blob | HTMLVideoElement, max = 1280): Promise<AiImage> {
+  let pic: ImageBitmap | HTMLVideoElement;
+  try { pic = src instanceof Blob ? await createImageBitmap(src) : src; } catch { throw new Error("Could not read that photo. Use a JPG or PNG."); }
+  const w = "videoWidth" in pic ? pic.videoWidth : pic.width, h = "videoHeight" in pic ? pic.videoHeight : pic.height;
+  if (!w || !h) throw new Error("The camera has no picture yet. Try again in a moment.");
+  const k = Math.min(1, max / Math.max(w, h));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(w * k);
+  canvas.height = Math.round(h * k);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas not available");
+  ctx.drawImage(pic, 0, 0, canvas.width, canvas.height);
+  if ("close" in pic) pic.close();
+  const url = canvas.toDataURL("image/jpeg", 0.85);
+  return { mediaType: "image/jpeg", dataBase64: url.slice(url.indexOf(",") + 1) };
+}
+
 function fileBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader();

@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Camera, ScanLine, Zap, ZapOff } from "lucide-react";
+import { Camera, ScanLine, Upload, Zap, ZapOff } from "lucide-react";
 import { Modal } from "./ui";
+import { FileySpinner } from "./FileySpinner";
+import { photoToImage } from "../lib/docScan";
+import type { AiImage } from "../lib/ai";
 
 interface BarcodeScannerProps {
   open: boolean;
   onClose: () => void;
   onScan: (barcode: string) => void;
   title?: string;
+  /** Given, the scanner also takes a photo (camera snap or upload) and hands it over,
+   *  e.g. for the AI to find the item when no barcode is readable. */
+  onPhoto?: (image: AiImage) => Promise<unknown>;
 }
 
 /**
@@ -19,6 +25,7 @@ export default function BarcodeScanner({
   onClose,
   onScan,
   title = "Scan barcode",
+  onPhoto,
 }: BarcodeScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -48,6 +55,18 @@ export default function BarcodeScanner({
     },
     [onScan]
   );
+
+  // A photo for the AI: the current camera frame, or an uploaded picture.
+  const [reading, setReading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const takePhoto = async (src: Blob | HTMLVideoElement | null | undefined) => {
+    if (!onPhoto || !src || reading) return;
+    setReading(true);
+    setPhotoError("");
+    try { await onPhoto(await photoToImage(src)); }
+    catch (e) { setPhotoError(e instanceof Error ? e.message : String(e)); }
+    finally { setReading(false); }
+  };
 
   // Manual barcode input
   const [manualCode, setManualCode] = useState("");
@@ -156,14 +175,16 @@ export default function BarcodeScanner({
     <Modal open={open} onClose={onClose} title={title} size="lg">
       <div className="space-y-4">
         {/* Camera view */}
-        <div className="relative bg-black rounded-xl overflow-hidden aspect-[4/3]">
+        <div className={`relative bg-black rounded-xl overflow-hidden aspect-[4/3] ${onPhoto && !error ? "cursor-pointer" : ""}`}
+          onClick={() => { if (!error) void takePhoto(videoRef.current); }}
+          title={onPhoto && !error ? "Click to snap a photo" : undefined}>
           {error ? (
             <div className="absolute inset-0 flex items-center justify-center bg-gray-900 text-white text-sm p-4 text-center">
               <div>
                 <Camera size={32} className="mx-auto mb-2 opacity-40" />
                 <p>{error}</p>
                 <p className="text-brand-400 text-xs mt-2">
-                  You can still type a barcode below.
+                  {onPhoto ? "You can still upload a photo or type a barcode below." : "You can still type a barcode below."}
                 </p>
               </div>
             </div>
@@ -198,8 +219,27 @@ export default function BarcodeScanner({
           )}
         </div>
 
+        {reading && (
+          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <FileySpinner size={14} /> Finding the item in the photo…
+          </p>
+        )}
+        {photoError && <p role="alert" className="text-sm text-danger">{photoError}</p>}
+
         {/* Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          {onPhoto && !error && (
+            <button type="button" className="btn-primary text-xs" disabled={reading} onClick={() => void takePhoto(videoRef.current)}>
+              <Camera size={14} /> Snap photo
+            </button>
+          )}
+          {onPhoto && (
+            <label className={`btn-ghost text-xs cursor-pointer ${reading ? "pointer-events-none opacity-50" : ""}`}>
+              <Upload size={14} /> Upload photo
+              <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Upload a photo of the item"
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void takePhoto(f); }} />
+            </label>
+          )}
           {hasBarcodeDetector && (
             <button
               className={`btn-ghost text-xs ${scanning ? "text-success" : "text-brand-400"}`}
