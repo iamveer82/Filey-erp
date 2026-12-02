@@ -26,8 +26,8 @@ export const CAPABILITIES: Capability[] = [
     id: "computer",
     name: "Computer use",
     description:
-      "Use the whole Windows desktop and the built-in browser during Filey AI tasks. On by default; Auto and Accept edits run it without a per-action card, and the Filey cursor shows where it is working.",
-    tools: ["computer_use", "workspace_browser"],
+      "Use the whole Windows desktop, the built-in browser and Filey's own screens during Filey AI tasks. On by default; Auto and Accept edits run it without a per-action card, and the Filey cursor shows where it is working.",
+    tools: ["computer_use", "workspace_browser", "filey_ui", "sensitive_screen_action"],
   },
   {
     id: "agent_computers",
@@ -254,8 +254,9 @@ export const CAPABILITIES: Capability[] = [
   {
     id: "social",
     name: "Social publishing",
-    description: "Post and schedule to your connected social accounts (Zernio)",
-    tools: ["list_social_accounts", "schedule_social_post", "list_social_posts"],
+    description: "Post and schedule to your connected social accounts (Zernio), and read, answer and auto-reply to Instagram DMs",
+    tools: ["list_social_accounts", "schedule_social_post", "list_social_posts", "instagram_inbox", "send_instagram_dm", "list_instagram_auto_replies", "save_instagram_auto_reply"],
+    readOnlyTools: ["instagram_inbox", "list_instagram_auto_replies"],
   },
 ];
 

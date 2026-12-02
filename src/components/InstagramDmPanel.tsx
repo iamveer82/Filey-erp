@@ -220,7 +220,7 @@ function AutomationEditor({ initial, id, connectionId: initialConnection, connec
   }, [connectionId]);
   const post = media?.find((m) => m.id === d.platform_post_id) ?? (d.target === "post" ? undefined : media?.[0]);
   const problems = draftProblems(d);
-  const story = d.target === "story_reply" || d.target === "story_mention";
+  const story = d.target === "story_reply" || d.target === "story_mention" || d.target === "dm";
   const replyable = d.target === "post" || d.target === "any" || d.target === "live_comment";
 
   const addKeywords = (text: string) => { const next = parseKeywords(text, d.keywords); set("keywords", next); setKeywordText(""); };
@@ -235,7 +235,7 @@ function AutomationEditor({ initial, id, connectionId: initialConnection, connec
     } catch (e) { toast.error(errMsg(e)); }
     finally { setSaving(false); }
   };
-  const pickTarget = (t: IgTarget) => { set("target", t); setTab(t === "story_reply" || t === "story_mention" ? "dm" : "post"); };
+  const pickTarget = (t: IgTarget) => { set("target", t); if (t === "dm") set("match", "words"); setTab(t === "story_reply" || t === "story_mention" || t === "dm" ? "dm" : "post"); };
   const insertTag = (tag: string) => set("dm_message", `${d.dm_message}${d.dm_message.endsWith(" ") || !d.dm_message ? "" : " "}{{${tag}}}`);
 
   return <div className="pb-10">
@@ -276,9 +276,10 @@ function AutomationEditor({ initial, id, connectionId: initialConnection, connec
           <Choice checked={d.target === "story_reply"} label="replies to your story" onSelect={() => pickTarget("story_reply")} />
           <Choice checked={d.target === "story_mention"} label="mentions you in their story" onSelect={() => pickTarget("story_mention")} />
           <Choice checked={d.target === "live_comment"} label="comments during your live" onSelect={() => pickTarget("live_comment")} />
+          <Choice checked={d.target === "dm"} label="sends you a DM with a keyword" hint="They wrote first, so the reply always gets through." onSelect={() => pickTarget("dm")} />
         </Box>
 
-        {d.target !== "story_mention" && <Box title={story ? "And their reply has" : "And this comment has"} onFocus={() => setTab(story ? "dm" : "comments")}>
+        {d.target !== "story_mention" && <Box title={d.target === "dm" ? "And their message has" : story ? "And their reply has" : "And this comment has"} onFocus={() => setTab(story ? "dm" : "comments")}>
           <Choice checked={d.match === "words"} label="a specific word or words" onSelect={() => set("match", "words")}>
             <div className={cn("flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border bg-card px-2 py-1.5", touched && !d.keywords.length ? "border-danger" : "border-border")}>
               {d.keywords.map((k) => <span key={k} className="inline-flex items-center gap-1 rounded-md bg-info/10 px-2 py-0.5 text-sm text-info">
@@ -300,7 +301,7 @@ function AutomationEditor({ initial, id, connectionId: initialConnection, connec
               <input type="checkbox" checked={d.typo_tolerance} onChange={(e) => set("typo_tolerance", e.target.checked)} /> Also catch small typos (“lnk” for “link”)
             </label>
           </Choice>
-          <Choice checked={d.match === "any"} label="any word" onSelect={() => set("match", "any")} />
+          {d.target !== "dm" && <Choice checked={d.match === "any"} label="any word" onSelect={() => set("match", "any")} />}
           {replyable && <ToggleRow label={`reply to their comments under the ${d.target === "live_comment" ? "live" : "post"}`} hint="Shows everyone that the DM is on its way."
             checked={d.publicReply} onChange={(v) => { set("publicReply", v); setTab("comments"); }}>
             <textarea aria-label="Public reply" className="input min-h-16" value={d.comment_reply ?? ""} onFocus={() => setTab("comments")} onChange={(e) => set("comment_reply", e.target.value)} />
@@ -332,7 +333,7 @@ function AutomationEditor({ initial, id, connectionId: initialConnection, connec
         </Box>
 
         <Box title="More options">
-          {d.target !== "story_mention" && d.match === "words" && <ToggleRow label="also reply when they DM you the keyword" checked={d.also_match_in_dms} onChange={(v) => set("also_match_in_dms", v)} />}
+          {d.target !== "story_mention" && d.target !== "dm" && d.match === "words" && <ToggleRow label="also reply when they DM you the keyword" checked={d.also_match_in_dms} onChange={(v) => set("also_match_in_dms", v)} />}
           <div className="rounded-xl bg-muted/60 p-3 text-sm text-foreground">
             <p className="mb-2">How often the same person gets it</p>
             <div className="flex flex-wrap gap-1.5">

@@ -20,6 +20,7 @@ import {
   onWaMessage,
   onWaVoice,
   replyWa,
+  sendWa,
   sendWaFile,
   type WaMessage,
   type WaVoice,
@@ -29,7 +30,7 @@ import { whatsappContext } from "./agentSessions";
 import { clearAgentProgress } from "./agentRunState";
 import { stopAgentComputer } from "./agentComputer";
 import { agentStorageScope, AGENT_STORAGE_EVENT } from "./agentStorage";
-import { runRemoteAgentTurn, clearRemoteAgentTurns, clearRemoteAgentConversation } from "./remoteAgentTurn";
+import { runRemoteAgentTurn, clearRemoteAgentTurns, clearRemoteAgentConversation, steerRemoteAgentTurn } from "./remoteAgentTurn";
 
 /** Every message Filey sends on WhatsApp opens with this line, so an answer is
  *  recognisable in a self-chat. WhatsApp has no native underline; a short
@@ -56,12 +57,23 @@ export function waFormat(text: string): string {
 
 let started = false;
 
-/** One agent run at a time, and messages wait their turn instead of being
- *  turned away. Two lines fired off in quick succession are two questions the
- *  owner wants answered, not a queue to apologise about.
+/** One agent run at a time. A message sent while a task runs joins that task
+ *  (steering, as in Hermes); `/queue <task>`, voice notes and files wait their
+ *  turn instead. A queued task gets its receipt at once and its answer as a new
+ *  message, so the wait is not bound to the bridge's reply window.
  *  Bound the backlog and age out turns before they can perform late actions. */
 let queue: Promise<void> = Promise.resolve();
 let queued = 0;
+const QUEUE_MAX = 10;
+/** A queued task that waited longer than this is dropped with a note, never run late. */
+const QUEUE_WAIT_MS = 15 * 60_000;
+/** What `/queue` lists: the running task first, then the waiting ones in order. */
+const line: { text: string; running?: boolean }[] = [];
+const label = (text?: string) => {
+  const words = (text || "[voice note]").replace(/\s+/g, " ").trim();
+  return words.length > 60 ? `${words.slice(0, 57)}…` : words;
+};
+interface RunContext { deadline: number; signal: AbortSignal; deferred: boolean }
 let generation = 0;
 let activeRun: AbortController | null = null;
 /** Bridge session of the request being answered right now (null when idle). */
@@ -177,7 +189,7 @@ export function startWaAgent(): void {
   });
 
   onWaMessage((m) => {
-    void enqueueOwner(m, (deadline, signal) => handle(m, { deadline, signal }));
+    void enqueueOwner(m, (text, run) => handle({ ...m, text }, run), { steerable: !m.attachment });
   });
   window.addEventListener("filey:stop-agent-browser", () => {
     generation++; activeRun?.abort(); clearRemoteAgentTurns(undefined, "whatsapp");
@@ -186,7 +198,7 @@ export function startWaAgent(): void {
   // Voice notes: transcribe with the configured provider's Whisper endpoint,
   // then run the exact same handler the words would have taken as text.
   onWaVoice((v) => {
-    void enqueueOwner(v, (deadline, signal) => handleVoice(v, deadline, signal));
+    void enqueueOwner({ ...v, text: "" }, (_text, run) => handleVoice(v, run));
   });
 }
 
@@ -203,30 +215,46 @@ export function waMessageExpired(receivedAt: number | undefined, now = Date.now(
   return typeof receivedAt === "number" && receivedAt > 0 && now - receivedAt > WA_MESSAGE_EXPIRES_MS;
 }
 
-/** Clear non-owner requests before they can wait behind a long owner run. */
-async function enqueueOwner(m: Pick<WaMessage, "id" | "from" | "bridgeSession" | "receivedAt"> & { text?: string }, run: (deadline: number, signal: AbortSignal) => Promise<void>) {
-  if (waMessageExpired(m.receivedAt)) {
+/** Clear non-owner requests before they can wait behind a long owner run.
+ *  A message with no id is a follow-up the last task never took in: it has no
+ *  bridge reply waiting, so it is queued quietly and answered as a new message. */
+async function enqueueOwner(
+  m: Pick<WaMessage, "id" | "from" | "bridgeSession" | "receivedAt" | "chatJid" | "fromName"> & { text?: string },
+  run: (text: string, ctx: RunContext) => Promise<void>,
+  opts: { steerable?: boolean } = {}
+) {
+  const fresh = !!m.id;
+  const ack = (text: string) => fresh ? replyWa(m.id, text, m.bridgeSession).catch(() => {}) : Promise.resolve();
+  if (fresh && waMessageExpired(m.receivedAt)) {
     log.warn("whatsapp", "skipped a message that waited too long for Filey to answer");
-    await replyWa(m.id, "", m.bridgeSession).catch(() => {});
+    await ack("");
     return;
   }
   const scope = agentStorageScope();
   const epoch = generation;
-  const deadline = Date.now() + RUN_TIMEOUT_MS;
   // Tell the owner why WhatsApp isn't answering instead of dropping into silence.
   // An empty reply (genuine non-owner) stays silent by design.
   const st = await bridgeState().catch(() => ({ state: "stopped" } as any));
   if (st.state !== "connected") {
-    await replyWa(m.id, waFormat("WhatsApp isn't connected — open Integrations → Built-in connections, connect WhatsApp, then send again."), m.bridgeSession).catch(() => {});
+    await ack(waFormat("WhatsApp isn't connected — open Integrations → Built-in connections, connect WhatsApp, then send again."));
     return;
   }
   if (!scope || !(await isOwnerSender(m.from, m.bridgeSession)) || scope !== agentStorageScope() || epoch !== generation) {
-    await replyWa(m.id, "", m.bridgeSession).catch(() => {});
+    await ack("");
     return;
   }
   const owned = m.text ? agentCommand(m.text) : null;
   if (owned?.kind === "reply" && /^\/(memory|forget|persona|skills)\b/i.test(m.text!.trim())) {
-    if (scope === agentStorageScope()) await replyWa(m.id, waFormat(owned.text), m.bridgeSession).catch(() => {});
+    if (scope === agentStorageScope()) await ack(waFormat(owned.text));
+    return;
+  }
+  const queueCommand = /^\/queue\b\s*([\s\S]*)$/i.exec(m.text?.trim() ?? "");
+  if (queueCommand && !queueCommand[1].trim()) {
+    let waiting = 0;
+    await ack(waFormat(line.length
+      ? line.map(task => task.running ? `Working on: ${task.text}` : `${++waiting}. ${task.text}`).join("\n")
+        + "\n\nSend more while I work and I'll add it to the current task. /stop clears the whole line."
+      : "Nothing is queued. Send a task, or /queue <task> to line one up after the current one."));
     return;
   }
   const command = m.text?.trim().toLowerCase();
@@ -235,12 +263,13 @@ async function enqueueOwner(m: Pick<WaMessage, "id" | "from" | "bridgeSession" |
     if (command === "/stop" || command === "/new") {
       generation++;
       activeRun?.abort();
+      line.length = 0;
       clearRemoteAgentTurns(undefined, "whatsapp");
       const stopEpoch = generation;
       try { await stopAgentComputer(`whatsapp:${m.from}`); }
       catch { stopWarning = "\nThe browser could not confirm it stopped. Open Filey and close the browser panel's tabs."; }
       if (scope !== agentStorageScope() || stopEpoch !== generation) {
-        await replyWa(m.id, "", m.bridgeSession).catch(() => {});
+        await ack("");
         return;
       }
     }
@@ -250,55 +279,84 @@ async function enqueueOwner(m: Pick<WaMessage, "id" | "from" | "bridgeSession" |
       waLogAdd({ dir: "in", from: m.from, text: "/new", sessionStart: true }, scope);
     }
     const text = command === "/new" ? "New conversation started. I still have a short recap of our last chat, plus your saved preferences and skills."
-      : command === "/stop" ? "WhatsApp tasks stopped and pending approvals cleared. An action already submitted may have completed; check before repeating it."
-      : command === "/status" ? `Filey is connected. AI ${aiReady() ? "is ready" : "needs setup in Settings"}. ${queued} request(s) active or queued.`
-      : "Send a task, question or voice note. /status checks readiness, /stop cancels WhatsApp tasks, /new starts fresh context. /memory, /persona and /skills show what the agent keeps. Reply YES only to an exact action proposal you want to approve.";
-    if (scope === agentStorageScope()) await replyWa(m.id, waFormat(text + stopWarning), m.bridgeSession).catch(() => {});
+      : command === "/stop" ? "WhatsApp tasks stopped, the queue cleared and pending approvals cleared. An action already submitted may have completed; check before repeating it."
+      : command === "/status" ? `Filey is connected. AI ${aiReady() ? "is ready" : "needs setup in Settings"}. ${queued ? `${queued} task(s) running or queued; /queue lists them.` : "Nothing running."}`
+      : "Send a task, question or voice note. Send more while I work and I'll add it to the current task; /queue <task> lines one up for after it and /queue lists the line. /status checks readiness, /stop cancels tasks and clears the queue, /new starts fresh context. /memory, /persona and /skills show what the agent keeps. Reply YES only to an exact action proposal you want to approve.";
+    if (scope === agentStorageScope()) await ack(waFormat(text + stopWarning));
     return;
   }
-  if (queued >= 3) {
-    await replyWa(m.id, waFormat("I'm finishing your earlier requests. Please wait for my reply before sending another task."), m.bridgeSession).catch(() => {});
+  const text = queueCommand ? queueCommand[1].trim() : (m.text ?? "");
+  // Steering: words sent while a task runs join it, so the agent changes course now
+  // instead of answering after the old plan is done.
+  if (fresh && !queueCommand && opts.steerable && queued > 0 && text.trim() && !text.trim().startsWith("/")
+    && steerRemoteAgentTurn(scope, "whatsapp", m.from, text)) {
+    waLogAdd({ dir: "in", from: m.from, name: m.fromName, text }, scope);
+    await ack(waFormat("Got it, I'm adding that to the task I'm on."));
     return;
   }
+  if (queued >= QUEUE_MAX) {
+    await ack(waFormat(`Your queue is full (${QUEUE_MAX} tasks). Let these finish, or send /stop to clear them.`));
+    return;
+  }
+  const ahead = queued;
+  // Anything that cannot answer through the bridge right away is answered as a new message.
+  const deferred = !fresh || ahead > 0;
+  const acceptedAt = Date.now();
+  const recipient = m.chatJid || `${m.from}@s.whatsapp.net`;
+  const entry = { text: label(text) };
+  line.push(entry);
   queued++;
   queue = queue
     .then(async () => {
+      const at = line.indexOf(entry);
+      if (at >= 0) line.splice(at, 1);
       if (scope !== agentStorageScope() || epoch !== generation) {
         // Visible evidence: without this the card showed "Received" and then
         // silence, which is indistinguishable from a broken connection.
         waLogAdd({ dir: "out", from: m.from, text: "Not run — the WhatsApp session changed after this message arrived." }, scope ?? undefined);
-        await replyWa(m.id, "", m.bridgeSession);
+        if (!deferred) await replyWa(m.id, "", m.bridgeSession);
         return;
       }
-      if (Date.now() >= deadline - 5000) {
-        await replyWa(m.id, waFormat("This request expired while waiting. I haven't started it. Send it again if you still need it."), m.bridgeSession);
+      if (deferred && Date.now() - acceptedAt > QUEUE_WAIT_MS) {
+        await sendWa(recipient, waFormat(`This queued task waited too long, so I didn't start it: "${entry.text}". Send it again if you still need it.`), m.bridgeSession);
         return;
       }
       const controller = new AbortController();
+      const running = { text: entry.text, running: true };
+      line.unshift(running);
       activeRun = controller;
       activeBridgeSession = m.bridgeSession;
-      try { await run(deadline, controller.signal); }
+      try { await run(text, { deadline: Date.now() + RUN_TIMEOUT_MS, signal: controller.signal, deferred }); }
       finally {
+        const at = line.indexOf(running);
+        if (at >= 0) line.splice(at, 1);
         if (activeRun === controller) activeRun = null;
         activeBridgeSession = null;
       }
     })
     .catch((e) => log.warn("whatsapp", "owner request failed", e))
     .finally(() => { queued--; });
+  if (fresh && deferred)
+    await ack(waFormat(`Queued${ahead > 1 ? ` behind ${ahead} tasks` : ""}. I'll start it when the current task is done and answer here. /queue shows the line, /stop clears it.`));
 }
 
 /** Transcribe one voice note and answer it. Falls back to a clear, honest
  *  line when no speech provider is configured — never silence. */
-async function handleVoice(v: WaVoice, deadline: number, signal: AbortSignal): Promise<void> {
+async function handleVoice(v: WaVoice, run: RunContext): Promise<void> {
+  const { deadline, signal } = run;
   const scope = agentStorageScope();
   const epoch = generation;
+  const recipient = v.chatJid || `${v.from}@s.whatsapp.net`;
+  const release = (text: string) => run.deferred
+    ? (text ? sendWa(recipient, text, v.bridgeSession).then(() => undefined) : Promise.resolve())
+    : replyWa(v.id, text, v.bridgeSession);
   const st = await bridgeState().catch(() => ({ state: "stopped" } as any));
   if (st.state !== "connected") {
-    await replyWa(v.id, waFormat("WhatsApp isn't connected — open Integrations → Built-in connections, connect WhatsApp, then send again."), v.bridgeSession).catch(() => {});
+    await release(waFormat("WhatsApp isn't connected — open Integrations → Built-in connections, connect WhatsApp, then send again.")).catch(() => {});
     return;
   }
   if (!scope || !(await isOwnerSender(v.from, v.bridgeSession)) || scope !== agentStorageScope() || epoch !== generation || signal.aborted) {
-    await replyWa(v.id, "", v.bridgeSession);
+    await release("");
     return;
   }
   waLogAdd({
@@ -311,16 +369,14 @@ async function handleVoice(v: WaVoice, deadline: number, signal: AbortSignal): P
   try {
     const { transcribeAudio, sttAvailable } = await import("./voice");
     if (signal.aborted || scope !== agentStorageScope() || epoch !== generation) {
-      await replyWa(v.id, "", v.bridgeSession);
+      await release("");
       return;
     }
     if (!sttAvailable()) {
-      await replyWa(
-        v.id,
+      await release(
         waFormat(
           "I can't listen yet — voice needs an OpenAI or Groq key in Settings → AI Assistant. Type it out and I'm on it."
-        ),
-        v.bridgeSession
+        )
       );
       return;
     }
@@ -330,26 +386,24 @@ async function handleVoice(v: WaVoice, deadline: number, signal: AbortSignal): P
       filename: "note.ogg",
     }), Math.max(1, deadline - Date.now()), "", () => {}, signal);
     if (scope !== agentStorageScope() || epoch !== generation) {
-      await replyWa(v.id, "", v.bridgeSession);
+      await release("");
       return;
     }
   } catch (e) {
     if (signal.aborted || scope !== agentStorageScope() || epoch !== generation) {
-      await replyWa(v.id, "", v.bridgeSession).catch(() => {});
+      await release("").catch(() => {});
       return;
     }
     log.warn("whatsapp", "voice transcription failed", e);
-    await replyWa(
-      v.id,
+    await release(
       waFormat(
         "That voice note didn't come through clearly on my side. Send it as text and I'm on it."
-      ),
-      v.bridgeSession
+      )
     );
     return;
   }
   if (!transcript) {
-    await replyWa(v.id, waFormat("That one came through silent — say it again?"), v.bridgeSession);
+    await release(waFormat("That one came through silent — say it again?"));
     return;
   }
   log.info("whatsapp", "Owner voice note transcribed");
@@ -357,27 +411,33 @@ async function handleVoice(v: WaVoice, deadline: number, signal: AbortSignal): P
   // reply path to also send a spoken version back.
   await handle(
     { id: v.id, bridgeSession: v.bridgeSession, from: v.from, text: transcript, fromName: v.fromName, chatJid: v.chatJid },
-    { voice: true, deadline, signal }
+    { voice: true, deadline, signal, deferred: run.deferred }
   );
 }
 
 /** Answer one incoming message. Runs one at a time, off the queue. When
  *  `voice` is set (a voice note came in), the reply also goes back as a
- *  spoken voice note where TTS is available — talk in, talk out. */
-async function handle(m: WaMessage, opts: { voice?: boolean; deadline?: number; signal?: AbortSignal } = {}): Promise<void> {
+ *  spoken voice note where TTS is available — talk in, talk out. A `deferred`
+ *  task (queued, or a follow-up) already got its receipt: its answer goes out
+ *  as a new message. */
+async function handle(m: WaMessage, opts: { voice?: boolean; deadline?: number; signal?: AbortSignal; deferred?: boolean } = {}): Promise<void> {
   const scope = agentStorageScope();
   const epoch = generation;
   const deadline = opts.deadline ?? Date.now() + RUN_TIMEOUT_MS;
+  const recipient = m.chatJid || `${m.from}@s.whatsapp.net`;
+  const release = (text: string) => opts.deferred
+    ? (text ? sendWa(recipient, text, m.bridgeSession).then(() => undefined) : Promise.resolve())
+    : replyWa(m.id, text, m.bridgeSession);
   const answer = async (text: string) => {
     if (scope !== agentStorageScope() || epoch !== generation || opts.signal?.aborted) {
-      await replyWa(m.id, "", m.bridgeSession).catch(() => {});
+      await release("").catch(() => {});
       return false;
     }
     // Empty stays empty: that is the deliberate silence for a non-owner, and it
     // is what releases the sidecar's pending promise.
     const out = waFormat(text);
     try {
-      await replyWa(m.id, out, m.bridgeSession);
+      await release(out);
       if (out && scope === agentStorageScope())
         waLogAdd(
           { dir: "out", from: m.from, name: m.fromName, text: out },
@@ -428,7 +488,7 @@ async function handle(m: WaMessage, opts: { voice?: boolean; deadline?: number; 
   // Owner lookup is async: an account switch or /stop during it must not
   // start work or write the old request into a different workspace's log.
   if (scope !== agentStorageScope() || epoch !== generation || opts.signal?.aborted) {
-    await replyWa(m.id, "", m.bridgeSession).catch(() => {});
+    await release("").catch(() => {});
     return;
   }
   const priorContext = whatsappContext(m.from);
@@ -459,9 +519,14 @@ async function handle(m: WaMessage, opts: { voice?: boolean; deadline?: number; 
       context: priorContext, deadline, signal: opts.signal ?? new AbortController().signal,
       isCurrent: () => scope === agentStorageScope() && epoch === generation,
     });
+    // Words that reached the task too late to change it run next, answered as new messages.
+    if (scope === agentStorageScope() && epoch === generation && !opts.signal?.aborted)
+      for (const words of result.leftover ?? []) {
+        const followUp: WaMessage = { ...m, id: "", text: words, attachment: undefined, receivedAt: Date.now() };
+        void enqueueOwner(followUp, (text, run) => handle({ ...followUp, text }, run));
+      }
     const outputs = result.files;
     const reply = result.text;
-    const recipient = m.chatJid || `${m.from}@s.whatsapp.net`;
     // Only this turn's outputs go back to the authenticated source chat. Paths
     // never come from a model-supplied recipient or arbitrary filesystem lookup.
     const deliveries: string[] = [];
@@ -527,7 +592,7 @@ async function handle(m: WaMessage, opts: { voice?: boolean; deadline?: number; 
   } catch (e) {
     if (scope !== agentStorageScope() || epoch !== generation) {
       waLogAdd({ dir: "out", from: m.from, text: "Stopped before answering — the WhatsApp session changed or the task was cancelled." }, scope ?? undefined);
-      await replyWa(m.id, "", m.bridgeSession).catch(() => {});
+      await release("").catch(() => {});
       return;
     }
     // Provider failures can echo credentials, SQL or response bodies. Only

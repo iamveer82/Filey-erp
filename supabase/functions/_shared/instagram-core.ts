@@ -1,7 +1,7 @@
 // Instagram automation — shared pure logic (no env, no fetch, no DB).
 //
 // Everything here is deterministic and unit-tested in instagram-core_test.ts.
-// The edge functions wire these helpers to Supabase + graph.instagram.com.
+// The edge functions wire these helpers to Supabase + graph.facebook.com (Unified Login).
 
 // ── Signature verification ───────────────────────────────────────────────────
 // Meta signs every webhook POST as X-Hub-Signature-256: sha256=<hmac-hex>.
@@ -322,7 +322,7 @@ export function composePublicReply(
 // ── Automation validation (create & update share this) ───────────────────────
 export interface AutomationInput {
   name: string;
-  trigger_type: "comment" | "live_comment" | "story_reply" | "story_mention";
+  trigger_type: "comment" | "live_comment" | "story_reply" | "story_mention" | "dm";
   keywords: string[];
   exclude_keywords: string[];
   match_mode: MatchMode;
@@ -385,8 +385,8 @@ export function validateAutomationInput(raw: unknown): ValidationResult {
   if (!name || name.length > 120) errors.push("Give the automation a name (1–120 characters).");
 
   const trigger = str(input.trigger_type);
-  if (!["comment", "live_comment", "story_reply", "story_mention"].includes(trigger))
-    errors.push("Choose a trigger: comment, live_comment, story_reply or story_mention.");
+  if (!["comment", "live_comment", "story_reply", "story_mention", "dm"].includes(trigger))
+    errors.push("Choose a trigger: comment, live_comment, story_reply, story_mention or dm.");
 
   const mode = str(input.match_mode, "word");
   if (!["exact", "word", "contains"].includes(mode))
@@ -399,6 +399,9 @@ export function validateAutomationInput(raw: unknown): ValidationResult {
   const keywords = normalizeKeywords(input.keywords);
   const excludeKeywords = normalizeKeywords(input.exclude_keywords);
   const storyMention = trigger === "story_mention";
+  // A DM rule with no keyword would answer every message anyone sends the account.
+  if (trigger === "dm" && keywords.length === 0)
+    errors.push("A DM automation needs at least one keyword.");
   if (!storyMention && input.also_match_in_dms && keywords.length === 0)
     errors.push("\u201cAlso fire on inbound DMs\u201d needs at least one keyword.");
 

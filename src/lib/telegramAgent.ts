@@ -3,7 +3,7 @@ import { getCacheScope } from "./api";
 import { agentStorageScope, AGENT_STORAGE_EVENT, readAgentStorage, writeAgentStorage } from "./agentStorage";
 import { hasCredential, readCredential, saveCredential } from "./credentialStore";
 import { requireModuleAccess } from "./moduleAccess";
-import { runRemoteAgentTurn, clearRemoteAgentConversation, clearRemoteAgentTurns } from "./remoteAgentTurn";
+import { runRemoteAgentTurn, clearRemoteAgentConversation, clearRemoteAgentTurns, steerRemoteAgentTurn } from "./remoteAgentTurn";
 import { stopAgentComputer } from "./agentComputer";
 import { aiReady } from "./ai";
 import { agentCommand } from "./agentCommands";
@@ -29,6 +29,15 @@ let runtimeBotId: string | null = null;
 let pairExpires = 0;
 let queue: Promise<void> = Promise.resolve();
 let queued = 0;
+const QUEUE_MAX = 10;
+/** A queued task that waited longer than this is dropped with a note, never run late. */
+const QUEUE_WAIT_MS = 15 * 60_000;
+/** What /queue lists: the running task first, then the waiting ones. */
+const line: { text: string; running?: boolean }[] = [];
+const label = (message: TelegramMessage) => {
+  const words = (message.text || message.caption || (message.document || message.photo ? "[file]" : "")).replace(/\s+/g, " ").trim();
+  return words.length > 60 ? `${words.slice(0, 57)}…` : words;
+};
 
 function config(): Config | null {
   try {
@@ -77,7 +86,7 @@ async function send(chat: string, text: string, generation: number, expected: st
 export function isPrivateOwner(message: TelegramMessage, owner: string): boolean {
   return message.chat?.type === "private" && !message.from?.is_bot && Number.isSafeInteger(message.from?.id) && String(message.from?.id) === owner && String(message.chat.id) === owner;
 }
-function cancelTasks() { taskEpoch++; activeTask?.abort(); clearRemoteAgentTurns(scope ?? undefined, "telegram"); }
+function cancelTasks() { taskEpoch++; activeTask?.abort(); line.length = 0; clearRemoteAgentTurns(scope ?? undefined, "telegram"); }
 function stopRuntime() {
   const owner = state.ownerId;
   epoch++; polling?.abort(); polling = null; cancelTasks(); pairExpires = 0;
@@ -210,21 +219,25 @@ async function poll(generation: number, expected: string) {
             if (!current(generation, expected)) return;
           }
           if (command === "/new") clearRemoteAgentConversation(expected, "telegram", c.ownerId);
-          await send(c.ownerId, command === "/help" ? "Ask me to find records, draft or revise an invoice, export a PDF, or process an attached file. Enabled Filey tools and your workspace role apply. Sensitive actions need one exact YES approval. /stop cancels tasks; /new also starts a fresh conversation. /memory, /persona and /skills show what the agent keeps." : command === "/status" ? `Connected to Filey desktop. ${activeTask ? "A task is running." : aiReady() ? "Ready for a task." : "Connect a model in Filey Settings → AI Assistant first."}` : `Stopped. A tool already in progress may have finished; check Filey before repeating an action.${stopWarning}`, generation, expected);
+          await send(c.ownerId, command === "/help" ? "Ask me to find records, draft or revise an invoice, export a PDF, or process an attached file. Enabled Filey tools and your workspace role apply. Sensitive actions need one exact YES approval. Send more while I work and I'll add it to the current task; /queue <task> lines one up for after it and /queue lists the line. /stop cancels tasks and clears the queue; /new also starts a fresh conversation. /memory, /persona and /skills show what the agent keeps." : command === "/status" ? `Connected to Filey desktop. ${activeTask ? `A task is running${queued > 1 ? `, ${queued - 1} queued` : ""}; /queue lists them.` : aiReady() ? "Ready for a task." : "Connect a model in Filey Settings → AI Assistant first."}` : `Stopped. A tool already in progress may have finished; check Filey before repeating an action.${stopWarning}`, generation, expected);
           continue;
         }
-        const acceptedAt = Date.now();
-        const taskGeneration = taskEpoch;
-        if (queued >= 5) { await send(c.ownerId, "Your task queue is full. Let the current tasks finish, or send /stop and try again.", generation, expected); continue; }
-        queued++;
-        if (queued > 1) void send(c.ownerId, "Queued. I’ll work on this after the current task. Send /stop to cancel pending work.", generation, expected).catch(() => {
-          if (current(generation, expected)) emit({ ...state, state: "error", error: "A queued-task receipt was not confirmed. The task remains queued; check Filey before sending it again." });
-        });
-        queue = queue.catch(() => {}).then(async () => {
-          if (!current(generation, expected) || taskGeneration !== taskEpoch) return;
-          if (Date.now() - acceptedAt > MAX_AGE) { await send(c.ownerId!, "This queued task expired. Send it again if you still want it done.", generation, expected); return; }
-          await execute(message, c.ownerId!, generation, taskGeneration, expected);
-        }).catch(() => { if (current(generation, expected)) emit({ ...state, state: "error", error: "A task reply was not confirmed. Check Telegram and Filey before retrying an action." }); }).finally(() => { queued--; });
+        const queueCommand = /^\/queue\b\s*([\s\S]*)$/i.exec(message.text?.trim() ?? "");
+        if (queueCommand && !queueCommand[1].trim()) {
+          let waiting = 0;
+          await send(c.ownerId, line.length
+            ? line.map(task => task.running ? `Working on: ${task.text}` : `${++waiting}. ${task.text}`).join("\n") + "\n\nSend more while I work and I'll add it to the current task. /stop clears the whole line."
+            : "Nothing is queued. Send a task, or /queue <task> to line one up after the current one.", generation, expected);
+          continue;
+        }
+        const text = queueCommand ? queueCommand[1].trim() : message.text ?? "";
+        // Steering: words sent while a task runs join it, so the agent changes course now.
+        if (!queueCommand && activeTask && !message.document && !message.photo && text.trim() && !text.trim().startsWith("/")
+          && steerRemoteAgentTurn(expected, "telegram", c.ownerId, text)) {
+          await send(c.ownerId, "Got it, I'm adding that to the task I'm on.", generation, expected);
+          continue;
+        }
+        await enqueueTask(queueCommand ? { ...message, text } : message, c.ownerId, generation, expected);
       }
     } catch {
       if (!current(generation, expected)) return;
@@ -238,6 +251,29 @@ async function poll(generation: number, expected: string) {
       });
     }
   }
+}
+
+/** Line a task up behind the running one. `quiet`: a follow-up the last task never took in. */
+async function enqueueTask(message: TelegramMessage, owner: string, generation: number, expected: string, quiet = false) {
+  const acceptedAt = Date.now();
+  const taskGeneration = taskEpoch;
+  if (queued >= QUEUE_MAX) { await send(owner, `Your task queue is full (${QUEUE_MAX} tasks). Let these finish, or send /stop to clear them.`, generation, expected); return; }
+  queued++;
+  const entry = { text: label(message) };
+  line.push(entry);
+  if (queued > 1 && !quiet) void send(owner, `Queued${queued > 2 ? ` behind ${queued - 1} tasks` : ""}. I'll start it when the current task is done. /queue shows the line, /stop clears it.`, generation, expected).catch(() => {
+    if (current(generation, expected)) emit({ ...state, state: "error", error: "A queued-task receipt was not confirmed. The task remains queued; check Filey before sending it again." });
+  });
+  queue = queue.catch(() => {}).then(async () => {
+    const at = line.indexOf(entry);
+    if (at >= 0) line.splice(at, 1);
+    if (!current(generation, expected) || taskGeneration !== taskEpoch) return;
+    if (Date.now() - acceptedAt > QUEUE_WAIT_MS) { await send(owner, `This queued task waited too long, so I didn't start it: "${entry.text}". Send it again if you still need it.`, generation, expected); return; }
+    const running = { text: entry.text, running: true };
+    line.unshift(running);
+    try { await execute(message, owner, generation, taskGeneration, expected); }
+    finally { const now = line.indexOf(running); if (now >= 0) line.splice(now, 1); }
+  }).catch(() => { if (current(generation, expected)) emit({ ...state, state: "error", error: "A task reply was not confirmed. Check Telegram and Filey before retrying an action." }); }).finally(() => { queued--; });
 }
 
 async function execute(message: TelegramMessage, owner: string, generation: number, taskGeneration: number, expected: string) {
@@ -270,6 +306,9 @@ async function execute(message: TelegramMessage, owner: string, generation: numb
     if (!text) { await send(owner, "Send a text task, photo or document. Voice and other Telegram message types are not supported yet.", generation, expected); return; }
     const result = await runRemoteAgentTurn({ scope: expected, channel: "telegram", conversationId: owner, text, attachments, signal: controller.signal, deadline, isCurrent: valid });
     if (!valid()) return;
+    // Words that reached the task too late to change it run next.
+    for (const words of result.leftover ?? [])
+      void enqueueTask({ ...message, text: words, caption: undefined, document: undefined, photo: undefined }, owner, generation, expected, true);
     await requireModuleAccess("integrations", true);
     if (!valid()) return;
     const deliveries: string[] = [];

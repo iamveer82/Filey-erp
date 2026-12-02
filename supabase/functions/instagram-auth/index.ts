@@ -1,4 +1,8 @@
-// Instagram Business Login — OAuth start + callback.
+// Instagram API with Unified Login — OAuth start + callback. New Meta apps can no longer use
+// Business Login for Instagram: the person logs in with Instagram OR Facebook through Facebook
+// Login for Business with our configuration (IG_CONFIG_ID), and we get one Business Integration
+// System User token covering every Instagram account they shared. All calls go to
+// graph.facebook.com with the Instagram account ID in the path.
 //
 // Public by necessity: Meta and the user's browser both land here without a
 // Supabase JWT. Trust comes from the `state` row written by the start action
@@ -8,8 +12,10 @@
 //   supabase functions deploy instagram-auth --no-verify-jwt
 //
 // Secrets:
-//   IG_APP_ID        Meta app's "Instagram app ID" (App → Instagram → API setup)
+//   IG_APP_ID        the Meta app ID (not an "Instagram app ID")
 //   IG_APP_SECRET    Meta app secret — REQUIRED; also used to verify webhooks
+//   IG_CONFIG_ID     the Facebook Login for Business configuration (Use cases → Instagram API →
+//                    API setup with Unified login); not a secret
 //   IG_FUNCTION_BASE optional override, defaults to <project>.functions.supabase.co
 //
 // Register this exact redirect_uri in the Meta app:
@@ -17,12 +23,8 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const GRAPH_VERSION = Deno.env.get("IG_GRAPH_VERSION") ?? "v26.0";
-const SCOPES = [
-  "instagram_business_basic",
-  "instagram_business_manage_comments",
-  "instagram_business_manage_messages",
-].join(",");
+const GRAPH_VERSION = Deno.env.get("IG_GRAPH_VERSION") ?? "v27.0";
+const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
 /** Events instagram-webhook handles; story replies and mentions arrive as messages. */
 const WEBHOOK_FIELDS = "comments,live_comments,messages,messaging_postbacks";
 
@@ -69,9 +71,10 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const appId = env("IG_APP_ID");
   const appSecret = env("IG_APP_SECRET");
-  if (!appId || !appSecret)
+  const configId = env("IG_CONFIG_ID");
+  if (!appId || !appSecret || !configId)
     return html("Not configured", "Instagram isn't configured yet",
-      "The Filey server is missing the Instagram app credentials. Ask the Filey administrator to set <code>IG_APP_ID</code> and <code>IG_APP_SECRET</code>, or use Settings → Integrations to report it.",
+      "The Filey server is missing the Instagram app credentials. Ask the Filey administrator to set <code>IG_APP_ID</code>, <code>IG_APP_SECRET</code> and <code>IG_CONFIG_ID</code>, or use Settings → Integrations to report it.",
       false);
 
   const redirectUri = `${functionBase()}/instagram-auth?action=callback`;
@@ -88,11 +91,14 @@ Deno.serve(async (req) => {
     if (!data)
       return html("Link expired", "That connect link expired",
         "It only works for 15 minutes. Go back to Filey and press <strong>Connect Instagram</strong> again.", false);
-    const authorize = new URL("https://www.instagram.com/oauth/authorize");
+    const authorize = new URL("https://www.facebook.com/dialog/oauth");
     authorize.searchParams.set("client_id", appId);
+    authorize.searchParams.set("config_id", configId);
     authorize.searchParams.set("redirect_uri", redirectUri);
     authorize.searchParams.set("response_type", "code");
-    authorize.searchParams.set("scope", SCOPES);
+    authorize.searchParams.set("override_default_response_type", "true");
+    // Always offer both doors: log in with Instagram or with Facebook.
+    authorize.searchParams.set("prompt", "login");
     authorize.searchParams.set("state", state);
     return Response.redirect(authorize.toString(), 302);
   }
@@ -116,83 +122,73 @@ Deno.serve(async (req) => {
       return html("Link expired", "That connect link expired",
         "Go back to Filey and press <strong>Connect Instagram</strong> again.", false);
 
-    // Code → short-lived token (valid 1 hour).
-    const shortRes = await fetch("https://api.instagram.com/oauth/access_token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: appId,
-        client_secret: appSecret,
-        grant_type: "authorization_code",
-        redirect_uri: redirectUri,
-        code,
-      }),
-      redirect: "error",
-    });
-    const shortBody = await shortRes.json().catch(() => null) as Record<string, unknown> | null;
-    const shortToken = typeof shortBody?.access_token === "string" ? shortBody.access_token : "";
-    if (!shortRes.ok || !shortToken)
-      return html("Connection failed", "Instagram didn't approve the connection",
-        "The authorization code was refused. Try again; if it keeps failing, check that the Instagram account is a <strong>Business or Creator</strong> account.", false);
+    // Code → Business Integration System User token (server to server, Meta app secret).
+    const tokenUrl = new URL(`${GRAPH}/oauth/access_token`);
+    tokenUrl.searchParams.set("client_id", appId);
+    tokenUrl.searchParams.set("client_secret", appSecret);
+    tokenUrl.searchParams.set("redirect_uri", redirectUri);
+    tokenUrl.searchParams.set("code", code);
+    const tokenRes = await fetch(tokenUrl, { redirect: "error" });
+    const tokenBody = await tokenRes.json().catch(() => null) as Record<string, unknown> | null;
+    const token = typeof tokenBody?.access_token === "string" ? tokenBody.access_token : "";
+    if (!tokenRes.ok || !token)
+      return html("Connection failed", "Meta didn't approve the connection",
+        "The authorization code was refused. Press <strong>Connect Instagram</strong> in Filey and try again.", false);
+    // The configuration's tokens never expire unless Meta says otherwise.
+    const expiresIn = Number(tokenBody?.expires_in) || 0;
+    const expiresAt = expiresIn > 0 ? new Date(Date.now() + expiresIn * 1000).toISOString() : null;
 
-    // Short-lived → long-lived (60 days).
-    const longRes = await fetch(
-      `https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${encodeURIComponent(appSecret)}&access_token=${encodeURIComponent(shortToken)}`,
+    // With this token /me is the business's system user: the accounts they shared are listed here.
+    const accountsRes = await fetch(
+      `${GRAPH}/me/assigned_instagram_accounts?fields=id,username&access_token=${encodeURIComponent(token)}`,
       { redirect: "error" }
     );
-    const longBody = await longRes.json().catch(() => null) as Record<string, unknown> | null;
-    const longToken = typeof longBody?.access_token === "string" ? longBody.access_token : "";
-    const expiresIn = Number(longBody?.expires_in) || 60 * 24 * 3600;
-    if (!longRes.ok || !longToken)
-      return html("Connection failed", "Couldn't extend the Instagram session",
-        "Meta refused the long-lived exchange. Try connecting again from Filey.", false);
+    const accountsBody = await accountsRes.json().catch(() => null) as { data?: Record<string, unknown>[] } | null;
+    const accounts = (accountsBody?.data ?? [])
+      .map((row) => ({ id: String(row.id ?? ""), username: typeof row.username === "string" ? row.username : "" }))
+      .filter((row) => /^\d{5,30}$/.test(row.id));
+    await supa.from("ig_oauth_states").delete().eq("state", state); // single-use either way
+    if (!accountsRes.ok || !accounts.length)
+      return html("Connection failed", "No Instagram account was shared",
+        "Meta accepted the login, but no Instagram account came with it. Connect again and pick your Instagram <strong>professional</strong> account (Business or Creator) when Meta asks which assets to share.", false);
 
-    // Who is this? /me gives the professional account's own ids.
-    const meRes = await fetch(
-      `https://graph.instagram.com/${GRAPH_VERSION}/me?fields=user_id,username,account_type&access_token=${encodeURIComponent(longToken)}`,
-      { redirect: "error" }
-    );
-    const me = await meRes.json().catch(() => null) as Record<string, unknown> | null;
-    const igUserId = String(me?.user_id ?? me?.id ?? "");
-    const username = typeof me?.username === "string" ? me.username : "";
-    const accountType = typeof me?.account_type === "string" ? me.account_type : "";
-    if (!meRes.ok || !igUserId)
-      return html("Connection failed", "Couldn't read the Instagram profile",
-        "Meta accepted the login but refused the profile read. Make sure this is a <strong>professional</strong> account (Business or Creator), not a personal one.", false);
-
-    const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
-    const { error: upsertError } = await supa.from("ig_connections").upsert(
-      {
-        org_id: stateRow.org_id,
-        ig_user_id: igUserId,
-        ig_username: username,
-        account_type: accountType,
-        access_token: longToken,
-        token_expires_at: expiresAt,
-        connected_by: stateRow.user_id,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "ig_user_id" }
-    );
-    // The state is single-use either way.
-    await supa.from("ig_oauth_states").delete().eq("state", state);
-    if (upsertError)
+    const linked: string[] = [];
+    const deaf: string[] = [];
+    for (const account of accounts) {
+      const { error: upsertError } = await supa.from("ig_connections").upsert(
+        {
+          org_id: stateRow.org_id,
+          ig_user_id: account.id,
+          ig_username: account.username,
+          account_type: "UNIFIED",
+          access_token: token,
+          token_expires_at: expiresAt,
+          connected_by: stateRow.user_id,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "ig_user_id" }
+      );
+      if (upsertError) continue;
+      linked.push(account.username || account.id);
+      // Without this Meta delivers no webhooks for the account: comments, DMs and button taps
+      // would never reach instagram-webhook.
+      const subRes = await fetch(
+        `${GRAPH}/${account.id}/subscribed_apps?subscribed_fields=${WEBHOOK_FIELDS}&access_token=${encodeURIComponent(token)}`,
+        { method: "POST", redirect: "error" }
+      );
+      const subBody = await subRes.json().catch(() => null) as Record<string, unknown> | null;
+      if (!subRes.ok || subBody?.success !== true) deaf.push(account.username || account.id);
+    }
+    const username = linked.join(", @");
+    if (!linked.length)
       return html("Connection failed", "Couldn't save the connection",
         "The database refused the row. Try again, or ask the Filey administrator to check <code>ig_connections</code>.", false);
-
-    // Without this Meta delivers no webhooks for the account: comments, story replies
-    // and button taps would never reach instagram-webhook.
-    const subRes = await fetch(
-      `https://graph.instagram.com/${GRAPH_VERSION}/me/subscribed_apps?subscribed_fields=${WEBHOOK_FIELDS}&access_token=${encodeURIComponent(longToken)}`,
-      { method: "POST", redirect: "error" }
-    );
-    const subBody = await subRes.json().catch(() => null) as Record<string, unknown> | null;
-    if (!subRes.ok || subBody?.success !== true)
+    if (deaf.length)
       return html("Almost connected", "Instagram is linked, but not listening yet",
-        `<strong>@${escapeHtml(username || "your account")}</strong> was saved, but Instagram refused to send its comments to Filey. Press <strong>Connect Instagram</strong> again in Filey.`, false);
+        `<strong>@${escapeHtml(deaf.join(", @"))}</strong> was saved, but Instagram refused to send its comments and messages to Filey. Press <strong>Connect Instagram</strong> again in Filey.`, false);
 
     return html("Instagram connected", "Instagram is connected",
-      `<strong>@${escapeHtml(username || "your account")}</strong> is linked to Filey. Return to Filey — the Instagram DM tab will refresh by itself in a few seconds.`,
+      `<strong>@${escapeHtml(username)}</strong> is linked to Filey. Return to Filey — the Instagram DM tab will refresh by itself in a few seconds.`,
       true);
   }
 

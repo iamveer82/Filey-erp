@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   textToSpeech: vi.fn(),
   deliverFile: vi.fn(),
   forget: vi.fn(),
+  sendWa: vi.fn(),
 }));
 // Filey Agent (Hermes) answers channel turns; the fake keeps the old (messages, options) shape.
 vi.mock("../fileyAgent", () => ({
@@ -43,7 +44,7 @@ vi.mock("../ai", () => ({
 }));
 vi.mock("../aiMemory", () => ({ AGENT_HABITS: "", memoryDigest: () => "" }));
 vi.mock("../agentSkills", () => ({ skillsIndex: () => "" }));
-vi.mock("../aiTools", () => ({ approvalArgs: (_name: string, args: unknown) => args, setTurnFiles: mocks.setFiles, endTurn: mocks.endTurn }));
+vi.mock("../aiTools", () => ({ approvalQuestion: (name: string, args: unknown) => `${name} ${JSON.stringify(args)}?`, setTurnFiles: mocks.setFiles, endTurn: mocks.endTurn }));
 vi.mock("../aiContext", () => ({ buildAiContext: async () => "" }));
 vi.mock("../api", () => ({ billing: { getCompany: async () => null } }));
 vi.mock("../waLog", () => ({ waLogAdd: mocks.log }));
@@ -62,6 +63,7 @@ vi.mock("../waBridge", () => ({
   bridgeState: mocks.bridgeState,
   getBridgeConfig: () => ({ ownerNumber: "" }),
   replyWa: mocks.reply,
+  sendWa: mocks.sendWa,
   sendWaFile: mocks.sendFile,
   onBridgeState: (callback: typeof state.bridge) => { state.bridge = callback; },
   onWaMessage: (callback: typeof state.message) => {
@@ -80,6 +82,7 @@ beforeEach(async () => {
   mocks.agent.mockResolvedValue("Done");
   mocks.reply.mockResolvedValue(undefined);
   mocks.sendFile.mockResolvedValue("accepted-file-id");
+  mocks.sendWa.mockResolvedValue("sent-id");
   mocks.bridgeState.mockReset().mockResolvedValue({ state: "connected", me: "971500000001@s.whatsapp.net", sessionId: "session-one" });
   mocks.ttsAvailable.mockReturnValue(false);
   mocks.deliverFile.mockReset().mockResolvedValue({ name: "reply.mp3", path: "C:/Exports/Filey AI/602f50ce-5d84-4f65-80c8-2b72e59d9e3a/reply.mp3" });
@@ -280,7 +283,7 @@ it("consumes approval for exactly one matching call", async () => {
   });
   send("proposal", "email invoice 5");
   await answered("proposal");
-  expect(mocks.reply).toHaveBeenCalledWith("proposal", expect.stringContaining('"id": 5'), "session-one");
+  expect(mocks.reply).toHaveBeenCalledWith("proposal", expect.stringContaining('email_invoice {"id":5}?\nReply YES to approve'), "session-one");
   mocks.agent.mockImplementationOnce(async (_messages, opts) => {
     expect(opts.confirm("email_invoice", { id: 5 })).toBe(true);
     expect(opts.confirm("email_invoice", { id: 5 })).toBe(false);
@@ -328,15 +331,72 @@ it("clears outstanding approval across sign-out and sign-in to the same workspac
   await answered("new-session");
 });
 
-it("expires waiting turns before they can perform delayed actions", async () => {
+it("steers the running task with the owner's next message instead of queueing it", async () => {
+  let ctx: { drainSteer?: () => string[] } | undefined;
+  let release!: (text: string) => void;
+  mocks.agent.mockImplementationOnce((_messages, opts) => {
+    ctx = opts;
+    return new Promise<string>(resolve => { release = resolve; });
+  });
+  send("first", "Prepare the monthly report");
+  await vi.waitFor(() => expect(ctx).toBeDefined());
+  send("steer", "only for March");
+  await answered("steer");
+  expect(mocks.reply).toHaveBeenCalledWith("steer", expect.stringContaining("adding that to the task"), "session-one");
+  expect(ctx!.drainSteer!()).toEqual(["only for March"]);
+  // A bare yes answers an approval, so it waits for its own turn instead of steering.
+  send("yes", "yes");
+  await answered("yes");
+  expect(mocks.reply).toHaveBeenCalledWith("yes", expect.stringContaining("Queued"), "session-one");
+  expect(ctx!.drainSteer!()).toEqual([]);
+  release("Report ready");
+  await answered("first");
+  // The steer joined the first task; only the yes ran as a turn of its own.
+  await vi.waitFor(() => expect(mocks.agent).toHaveBeenCalledTimes(2));
+  expect(mocks.agent.mock.calls[1][0][0].text).toBe("yes");
+});
+
+it("queues /queue tasks with an instant receipt and answers them as new messages", async () => {
+  let release!: (text: string) => void;
+  mocks.agent.mockImplementationOnce(() => new Promise<string>(resolve => { release = resolve; }));
+  send("first", "Prepare the monthly report");
+  await vi.waitFor(() => expect(mocks.agent).toHaveBeenCalledOnce());
+  send("later", "/queue Then email it to Ali");
+  await answered("later");
+  expect(mocks.reply).toHaveBeenCalledWith("later", expect.stringContaining("Queued"), "session-one");
+  send("list", "/queue");
+  await answered("list");
+  expect(mocks.reply).toHaveBeenCalledWith("list", expect.stringMatching(/Working on: Prepare the monthly report\n1\. Then email it to Ali/), "session-one");
+  mocks.agent.mockResolvedValueOnce("Emailed Ali");
+  release("Report ready");
+  await vi.waitFor(() => expect(mocks.sendWa).toHaveBeenCalledWith("971500000001@s.whatsapp.net", expect.stringContaining("Emailed Ali"), "session-one"));
+  expect(mocks.agent.mock.calls[1][0][0].text).toContain("Then email it to Ali");
+  expect(mocks.reply).not.toHaveBeenCalledWith("later", expect.stringContaining("Emailed Ali"), expect.any(String));
+});
+
+it("runs a steer the finished task never took in as the next task", async () => {
+  let release!: (text: string) => void;
+  mocks.agent.mockImplementationOnce(() => new Promise<string>(resolve => { release = resolve; }));
+  send("first", "Prepare the monthly report");
+  await vi.waitFor(() => expect(mocks.agent).toHaveBeenCalledOnce());
+  send("late", "and add a chart");
+  await answered("late");
+  mocks.agent.mockResolvedValueOnce("Chart added");
+  release("Report ready");
+  await vi.waitFor(() => expect(mocks.sendWa).toHaveBeenCalledWith(expect.any(String), expect.stringContaining("Chart added"), "session-one"));
+  expect(mocks.agent.mock.calls[1][0][0].text).toContain("and add a chart");
+});
+
+it("drops queued tasks that waited too long instead of running them late", async () => {
   vi.useFakeTimers();
-  mocks.agent.mockImplementationOnce(() => new Promise(() => {}));
+  mocks.agent.mockImplementation(() => new Promise(() => {}));
   send("slow-first", "long task");
   await vi.waitFor(() => expect(mocks.agent).toHaveBeenCalledTimes(1));
-  send("waiting", "send invoice later");
-  await vi.advanceTimersByTimeAsync(201_000);
-  expect(mocks.agent).toHaveBeenCalledTimes(1);
-  expect(mocks.reply).toHaveBeenCalledWith("waiting", expect.stringContaining("expired while waiting"), "session-one");
+  for (let n = 1; n <= 5; n++) send(`queued-${n}`, `/queue task ${n}`);
+  await vi.advanceTimersByTimeAsync(1_100_000);
+  // Each hung run stops at its 200 s limit; the fifth queued task has waited past 15 minutes.
+  expect(mocks.agent).toHaveBeenCalledTimes(5);
+  expect(mocks.sendWa).toHaveBeenCalledWith(expect.any(String), expect.stringContaining(`waited too long, so I didn't start it: "task 5"`), "session-one");
 });
 
 it("does not record delivery success when the bridge rejects a reply", async () => {

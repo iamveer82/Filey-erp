@@ -28,7 +28,7 @@ export interface IgMedia {
   timestamp?: string;
 }
 
-export type IgTrigger = "comment" | "live_comment" | "story_reply" | "story_mention";
+export type IgTrigger = "comment" | "live_comment" | "story_reply" | "story_mention" | "dm";
 export type IgMatchMode = "exact" | "word" | "contains";
 export interface IgButton { title: string; url: string }
 
@@ -75,7 +75,7 @@ export interface IgEvent {
   created_at: string;
 }
 
-const READS = new Set(["status", "list", "media", "events"]);
+const READS = new Set(["status", "list", "media", "events", "conversations", "messages"]);
 
 async function call<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
   if (!supabase) throw new InstagramError("Instagram automation needs Filey's cloud. This build has no cloud configured.");
@@ -126,7 +126,28 @@ export const instagram = {
   remove: (id: string) => call("delete", { id }),
   events: (automationId?: string, limit = 50) =>
     call<{ events: IgEvent[] }>("events", { limit, ...(automationId ? { automation_id: automationId } : {}) }).then((r) => r.events ?? []),
+  // The inbox, on the same connection: shapes match lib/instagramInbox (the Composio backup).
+  threads: (connectionId: string) =>
+    call<{ threads: IgInboxThread[] }>("conversations", { connection_id: connectionId }).then((r) => r.threads ?? []),
+  messages: (connectionId: string, threadId: string) =>
+    call<{ messages: IgInboxMessage[] }>("messages", { connection_id: connectionId, thread_id: threadId }).then((r) => r.messages ?? []),
+  send: (connectionId: string, recipientId: string, text: string) =>
+    call<{ message_id: string }>("send", { connection_id: connectionId, recipient_id: recipientId, text }).then((r) => r.message_id),
 };
+
+export interface IgInboxThread { id: string; with: string; withId?: string; updated: string; preview?: string }
+export interface IgInboxMessage { id: string; text: string; at: string; fromMe: boolean; fromId?: string; from?: string }
+
+let metaAt = 0;
+let metaConnection: IgConnection | null = null;
+/** The first working Meta connection, cached for 5 minutes; null when there is none (or no cloud). */
+export async function metaInstagram(force = false): Promise<IgConnection | null> {
+  if (!force && Date.now() - metaAt < 300_000) return metaConnection;
+  try { metaConnection = (await instagram.connections()).find((c) => !c.needs_reconnect) ?? null; }
+  catch { metaConnection = null; }
+  metaAt = Date.now();
+  return metaConnection;
+}
 
 /** Open the Meta sign-in page outside Filey's window (a WebView must not host it). */
 export async function openInstagramConnect(url: string): Promise<void> {
@@ -139,7 +160,7 @@ export async function openInstagramConnect(url: string): Promise<void> {
 /* ── Editor helpers (pure) ─────────────────────────────────────────────── */
 
 /** Where the automation listens: one post, any post, or a story / live event. */
-export type IgTarget = "post" | "any" | "story_reply" | "story_mention" | "live_comment";
+export type IgTarget = "post" | "any" | "story_reply" | "story_mention" | "live_comment" | "dm";
 
 export interface IgDraft extends IgAutomationInput {
   target: IgTarget;
@@ -185,7 +206,7 @@ export function toInput(d: IgDraft, goLive: boolean): IgAutomationInput {
     platform_post_id: d.target === "post" ? d.platform_post_id : null,
     dm_message: d.dm_message.trim(),
     dm_message_variations: d.dm_message_variations,
-    buttons: d.buttons.filter((b) => b.title.trim() || b.url.trim()).map((b) => ({ title: b.title.trim(), url: b.url.trim() })),
+    buttons: d.buttons.filter((b) => b.title.trim() || b.url.trim()).map((b) => ({ title: b.title.trim(), url: fixLink(b.url) })),
     dm_delay_seconds: 0,
     // Story events have no comment to reply under.
     comment_reply: d.publicReply && (trigger === "comment" || trigger === "live_comment") ? d.comment_reply?.trim() || null : null,
@@ -193,12 +214,18 @@ export function toInput(d: IgDraft, goLive: boolean): IgAutomationInput {
     comment_reply_delay_seconds: 0,
     public_reply_policy: d.public_reply_policy,
     follow_gate: d.follow_gate,
-    also_match_in_dms: d.also_match_in_dms && !mention && d.match === "words",
+    also_match_in_dms: d.also_match_in_dms && !mention && trigger !== "dm" && d.match === "words",
     repeat_mode: d.repeat_mode,
     cooldown_hours: d.repeat_mode === "every_comment" ? d.cooldown_hours ?? 24 : null,
     dedupe_same_text_hours: d.dedupe_same_text_hours,
     is_active: goLive,
   };
+}
+
+/** People paste "gofiley.com" or "www.shop.ae/sale": add the https:// and drop spaces or invisible characters. */
+export function fixLink(url: string): string {
+  const u = url.replace(/[\s​-‍⁠﻿]/g, "");
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+([/?#]\S*)?$/i.test(u) ? `https://${u}` : u;
 }
 
 /** What blocks saving, worded for the owner (the server checks again). */
@@ -207,13 +234,14 @@ export function draftProblems(d: IgDraft): string[] {
   if (!d.name.trim()) out.push("Give the automation a name.");
   if (d.target === "post" && !d.platform_post_id) out.push("Pick the post or reel to watch.");
   if (d.target !== "story_mention" && d.match === "words" && !d.keywords.length) out.push("Add at least one keyword, or choose “any word”.");
+  if (d.target === "dm" && (d.match !== "words" || !d.keywords.length)) out.push("A DM automation needs at least one keyword.");
   if (!d.dm_message.trim()) out.push("Write the DM they will get.");
   const buttons = d.buttons.filter((b) => b.title.trim() || b.url.trim());
   if (buttons.length && d.dm_message.trim().length > 640) out.push("With link buttons, keep the DM under 640 characters.");
   else if (d.dm_message.trim().length > 1000) out.push("Keep the DM under 1000 characters.");
   for (const b of buttons) {
     if (!b.title.trim() || b.title.trim().length > 20) out.push("Each button needs a label of up to 20 characters.");
-    else if (!/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(b.url.trim())) out.push(`Button “${b.title.trim()}” needs a full link starting with https://.`);
+    else if (!/^https?:\/\/[^\s/$.?#][^\s]*$/i.test(fixLink(b.url))) out.push(`Button “${b.title.trim()}” needs a web address, like https://gofiley.com.`);
   }
   if (d.publicReply && (d.target === "post" || d.target === "any" || d.target === "live_comment") && !d.comment_reply?.trim()) out.push("Write the public reply, or turn it off.");
   return [...new Set(out)];
@@ -234,7 +262,8 @@ export function fillTags(text: string, person: { username: string; first_name?: 
 
 /** One line describing an automation in the list. */
 export function triggerSummary(a: Pick<IgAutomationInput, "trigger_type" | "platform_post_id" | "keywords">): string {
-  const where = a.trigger_type === "story_reply" ? "Replies to your story"
+  const where = a.trigger_type === "dm" ? "DMs"
+    : a.trigger_type === "story_reply" ? "Replies to your story"
     : a.trigger_type === "story_mention" ? "Story mentions"
     : a.trigger_type === "live_comment" ? "Live comments"
     : a.platform_post_id ? "Comments on one post" : "Comments on any post";

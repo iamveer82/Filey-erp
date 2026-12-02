@@ -27,7 +27,9 @@ import {
   type MessagingEvent,
 } from "../_shared/instagram-core.ts";
 
-const GRAPH_VERSION = Deno.env.get("IG_GRAPH_VERSION") ?? "v26.0";
+// Instagram API with Unified Login: graph.facebook.com and the account id in every path.
+const GRAPH_VERSION = Deno.env.get("IG_GRAPH_VERSION") ?? "v27.0";
+const GRAPH = `https://graph.facebook.com/${GRAPH_VERSION}`;
 /** Meta allows ~750 private replies/hour/account; keep a safety margin. */
 const HOURLY_SEND_CAP = 700;
 /** How long a follow-gate prompt stays resumable by any message. */
@@ -187,7 +189,7 @@ interface AutomationRow {
   id: string;
   org_id: string;
   connection_id: string;
-  trigger_type: "comment" | "live_comment" | "story_reply" | "story_mention";
+  trigger_type: "comment" | "live_comment" | "story_reply" | "story_mention" | "dm";
   keywords: string[];
   exclude_keywords: string[];
   match_mode: "exact" | "word" | "contains";
@@ -322,8 +324,8 @@ async function handleMessaging(
     return;
   }
 
-  // 4) "Also answer people who DM the keyword" (plain inbound DMs).
-  if (!automation.also_match_in_dms || automation.keywords.length === 0) return;
+  // 4) Keyword DMs: a "dm" automation, or any automation that also answers people who DM the keyword.
+  if ((automation.trigger_type !== "dm" && !automation.also_match_in_dms) || automation.keywords.length === 0) return;
   if (!event.text.trim()) return;
   if (!matchesKeywords(event.text, automation.keywords, automation.exclude_keywords, automation.match_mode, automation.typo_tolerance)) return;
   if (!event.mid) return;
@@ -403,7 +405,7 @@ async function sendAutomationDm(
   // Non-followers cannot receive templates; try the rich shape, then fall back
   // to plain text with the links inline -- never strand someone without the link.
   if (templateButtons.length > 0) {
-    const rich = await graphSend(connection.access_token, {
+    const rich = await graphSend(connection, {
       recipient,
       message: {
         attachment: {
@@ -419,7 +421,7 @@ async function sendAutomationDm(
     const fallbackText = followGate
       ? `${text}\n\nReply to this message and I'll send the link.`
       : withLinksInline(text, buttons);
-    const fallback = await graphSend(connection.access_token, {
+    const fallback = await graphSend(connection, {
       recipient,
       message: { text: fallbackText },
     });
@@ -430,7 +432,7 @@ async function sendAutomationDm(
     return { ok: false, detail: { rich: rich.detail, fallback: fallback.detail } };
   }
 
-  const plain = await graphSend(connection.access_token, {
+  const plain = await graphSend(connection, {
     recipient,
     message: { text },
   });
@@ -485,10 +487,11 @@ async function logFollowGatePrompt(
 }
 
 async function graphSend(
-  token: string,
+  connection: Pick<ConnectionRow, "access_token" | "ig_user_id">,
   payload: Record<string, unknown>
 ): Promise<{ ok: boolean; messageId?: string; detail?: Record<string, unknown> }> {
-  const res = await fetch(`https://graph.instagram.com/${GRAPH_VERSION}/me/messages`, {
+  const token = connection.access_token;
+  const res = await fetch(`${GRAPH}/${connection.ig_user_id}/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify(payload),
@@ -527,7 +530,7 @@ async function maybePublicReply(
     persona
   );
   if (!message) return;
-  const res = await fetch(`https://graph.instagram.com/${GRAPH_VERSION}/${commentId}/replies`, {
+  const res = await fetch(`${GRAPH}/${commentId}/replies`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${connection.access_token}` },
     body: JSON.stringify({ message }),
@@ -599,7 +602,7 @@ async function unlockFollowGate(
   // Not following yet -- re-prompt with the same button.
   const handle = connection.ig_username ? `@${connection.ig_username}` : "the account";
   const message = `Follow ${handle}, then tap the button again and I'll send it over.`;
-  const res = await graphSend(connection.access_token, {
+  const res = await graphSend(connection, {
     recipient: { id: event.senderId },
     message: {
       attachment: {
@@ -624,7 +627,7 @@ async function fetchProfile(
   igsid: string
 ): Promise<{ is_user_follow_business?: boolean; username?: string }> {
   const res = await fetch(
-    `https://graph.instagram.com/${GRAPH_VERSION}/${igsid}?fields=is_user_follow_business,username&access_token=${encodeURIComponent(token)}`,
+    `${GRAPH}/${igsid}?fields=is_user_follow_business,username&access_token=${encodeURIComponent(token)}`,
     { redirect: "error" }
   );
   const body = await res.json().catch(() => null) as Record<string, unknown> | null;

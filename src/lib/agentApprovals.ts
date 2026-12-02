@@ -37,6 +37,10 @@ export interface ApprovalRequest {
 /** Arguments the current runTool call parked in the queue (same object identity). */
 const parked = new WeakSet<object>();
 export const wasParked = (args: object): boolean => parked.has(args);
+/** Arguments a chat turn turned into a Yes/No question for the owner (same object identity). */
+const asked = new WeakSet<object>();
+export const markAsked = (args: object): void => { asked.add(args); };
+export const wasAsked = (args: object): boolean => asked.has(args);
 
 function load(): ApprovalRequest[] {
   try {

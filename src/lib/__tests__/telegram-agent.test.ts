@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const env = vi.hoisted(() => ({ scope: "local:org:user:owner" as string | null, pending: null as null | ((updates: unknown[]) => void), token: false }));
-const mocks = vi.hoisted(() => ({ native: vi.fn(), save: vi.fn(), access: vi.fn(), run: vi.fn(), delivered: vi.fn(), stopComputer: vi.fn(), clear: vi.fn(), clearConversation: vi.fn(), lock: vi.fn(), ready: vi.fn() }));
+const mocks = vi.hoisted(() => ({ native: vi.fn(), save: vi.fn(), access: vi.fn(), run: vi.fn(), delivered: vi.fn(), stopComputer: vi.fn(), clear: vi.fn(), clearConversation: vi.fn(), lock: vi.fn(), ready: vi.fn(), steer: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.native }));
 vi.mock("../api", () => ({ getCacheScope: () => env.scope }));
 vi.mock("../agentStorage", () => ({
@@ -14,7 +14,7 @@ vi.mock("../agentStorage", () => ({
 }));
 vi.mock("../credentialStore", () => ({ hasCredential: () => env.token, saveCredential: mocks.save, readCredential: async () => env.token ? token : null }));
 vi.mock("../moduleAccess", () => ({ requireModuleAccess: mocks.access }));
-vi.mock("../remoteAgentTurn", () => ({ runRemoteAgentTurn: mocks.run, clearRemoteAgentTurns: mocks.clear, clearRemoteAgentConversation: mocks.clearConversation }));
+vi.mock("../remoteAgentTurn", () => ({ runRemoteAgentTurn: mocks.run, clearRemoteAgentTurns: mocks.clear, clearRemoteAgentConversation: mocks.clearConversation, steerRemoteAgentTurn: mocks.steer }));
 vi.mock("../agentComputer", () => ({ stopAgentComputer: mocks.stopComputer }));
 vi.mock("../ai", () => ({ aiReady: mocks.ready }));
 
@@ -226,4 +226,22 @@ it("passes a bounded downloaded document into the Filey tools without trusting i
   const update = { ...message(11, "Extract text"), message: { ...message(11, "Extract text").message, document: { file_id: "provider-file", file_name: "../invoice.pdf", mime_type: "application/pdf", file_size: 14 } } };
   await feed([update]);
   expect(mocks.run.mock.calls[0][0].attachments[0]).toMatchObject({ name: "invoice.pdf", type: "application/pdf" });
+});
+
+it("steers a running task with the owner's next message and lists the queue", async () => {
+  await pair();
+  mocks.run.mockImplementationOnce(() => new Promise(() => {}));
+  mocks.steer.mockReturnValue(true);
+  const sent = () => mocks.native.mock.calls.filter(([, args]) => args.method === "sendMessage").map(([, args]) => args.payload.text as string);
+  await feed([message(11, "Prepare the monthly report")]);
+  await feed([message(12, "only for March")]);
+  expect(mocks.steer).toHaveBeenCalledWith(env.scope, "telegram", "42", "only for March");
+  expect(mocks.run).toHaveBeenCalledTimes(1);
+  expect(sent()).toContain("Got it, I'm adding that to the task I'm on.");
+  await feed([message(13, "/queue Then email it to Ali")]);
+  expect(mocks.steer).toHaveBeenCalledTimes(1);
+  expect(sent().slice(-1)[0]).toMatch(/^Queued\./);
+  await feed([message(14, "/queue")]);
+  expect(sent().slice(-1)[0]).toMatch(/^Working on: Prepare the monthly report\n1\. Then email it to Ali/);
+  expect(mocks.run).toHaveBeenCalledTimes(1);
 });

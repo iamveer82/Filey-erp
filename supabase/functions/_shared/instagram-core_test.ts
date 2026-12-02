@@ -44,3 +44,11 @@ Deno.test("automation validation", () => {
   const long = validateAutomationInput({ ...base, dm_message: "x".repeat(700) });
   assert(!long.ok && long.errors.some((e) => e.includes("640")));
 });
+
+Deno.test("dm automations need a keyword", () => {
+  const base = { name: "Price DM", trigger_type: "dm", dm_message: "Our price list: filey.link/p" };
+  assertEquals(validateAutomationInput({ ...base, keywords: [] }).ok, false);
+  const ok = validateAutomationInput({ ...base, keywords: ["price", "سعر"] });
+  assertEquals(ok.ok, true);
+  if (ok.ok) assertEquals(ok.value.trigger_type, "dm");
+});

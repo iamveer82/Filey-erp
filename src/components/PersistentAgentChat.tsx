@@ -73,7 +73,7 @@ function AgentSession() {
   return (
     <>
       {!active && working && (
-        <aside aria-label="Filey AI task" className="mx-4 mt-4 rounded-xl border border-border bg-card px-3 py-2.5 text-sm sm:mx-6">
+        <aside data-agent-ui aria-label="Filey AI task" className="mx-4 mt-4 rounded-xl border border-border bg-card px-3 py-2.5 text-sm sm:mx-6">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <p role="status" className="flex min-w-0 items-center gap-2 text-muted-foreground">
               {status?.approvalPending ? "Filey AI needs your approval." : status?.busy ? <>Filey AI <ThinkingDots /></> : "Filey AI"}
@@ -126,7 +126,8 @@ function AgentSession() {
           )}
         </aside>
       )}
-      <div hidden={!active} inert={!active} aria-hidden={!active || undefined} className="workspace-content min-w-0 px-4 pt-6 pb-16 sm:px-6">
+      {/* data-agent-ui: the agent's screen tool (filey_ui) never reads or clicks its own chat. */}
+      <div data-agent-ui hidden={!active} inert={!active} aria-hidden={!active || undefined} className="workspace-content min-w-0 px-4 pt-6 pb-16 sm:px-6">
         {/* Desktop: Filey Agent (Hermes) in a chat or in its own terminal, same engine. */}
         {terminalAvailable && (
           <div className="filey-agent-views" role="group" aria-label="Agent view">

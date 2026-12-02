@@ -272,12 +272,12 @@ export const TOOLSETS: Record<string, { about: string; tools: string[] }> = {
     ],
   },
   computer: {
-    about: "Agent browser, or operate Windows apps",
-    tools: ["computer_use", "agent_computer"],
+    about: "Agent browser, Filey's own screens, or operate Windows apps",
+    tools: ["computer_use", "agent_computer", "filey_ui", "sensitive_screen_action"],
   },
   social: {
     about: "Post and schedule to social accounts",
-    tools: ["list_social_accounts", "schedule_social_post", "list_social_posts"],
+    tools: ["list_social_accounts", "schedule_social_post", "list_social_posts", "instagram_inbox", "send_instagram_dm", "list_instagram_auto_replies", "save_instagram_auto_reply"],
   },
   reminders: {
     about: "Reminders and automations",

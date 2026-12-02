@@ -17,7 +17,7 @@ import { effectiveDataMode } from "../lib/dataMode";
 import { downloadCsv } from "../lib/csv";
 import CampaignsPanel from "../components/CampaignsPanel";
 import OptOutsPanel from "../components/OptOutsPanel";
-import InstagramDmPanel from "../components/InstagramDmPanel";
+import InstagramHub from "../components/InstagramInbox";
 import { enrichFromWebsite, type CompanyDetails } from "../lib/scout";
 import { reachReady } from "../lib/reach";
 import { useUI } from "../lib/ui";
@@ -135,7 +135,7 @@ export default function Marketing() {
 
       {tab === "campaigns" && <CampaignsPanel leads={leads} />}
       {tab === "optouts" && <OptOutsPanel />}
-      {tab === "instagram" && <InstagramDmPanel />}
+      {tab === "instagram" && <InstagramHub />}
 
       {tab === "leads" && (
         <>

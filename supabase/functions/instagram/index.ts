@@ -6,14 +6,16 @@
 //   supabase functions deploy instagram
 //
 // Actions (POST): status | connect_url | disconnect | list | media | save |
-// toggle | duplicate | delete | events | refresh. See src/lib/instagram.ts.
+// toggle | duplicate | delete | events | refresh | conversations | messages | send.
+// See src/lib/instagram.ts.
 
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { BillingRequestError, readBillingBody } from "../_shared/billing-request.ts";
 import { marketingJson, requireMarketing } from "../_shared/require-marketing.ts";
 import { validateAutomationInput } from "../_shared/instagram-core.ts";
 
-const GRAPH_VERSION = Deno.env.get("IG_GRAPH_VERSION") ?? "v26.0";
+// Instagram API with Unified Login: graph.facebook.com and the account id in every path.
+const GRAPH_VERSION = Deno.env.get("IG_GRAPH_VERSION") ?? "v27.0";
 const IG_FUNCTION_BASE = () =>
   (Deno.env.get("IG_FUNCTION_BASE") ??
     Deno.env.get("SUPABASE_URL")!.replace(".supabase.co", ".functions.supabase.co")
@@ -80,6 +82,9 @@ Deno.serve(async (req) => {
       case "delete": return await deleteAutomation(ctx, body);
       case "events": return await events(ctx, body);
       case "refresh": return await refresh(ctx, body);
+      case "conversations": return await conversations(ctx, body);
+      case "messages": return await messages(ctx, body);
+      case "send": return await send(ctx, body);
       default: return json({ error: "Unknown action." }, 400);
     }
   } catch (error) {
@@ -103,7 +108,8 @@ async function listConnections(ctx: Context) {
       ig_username: row.ig_username,
       account_type: row.account_type,
       connected_at: row.created_at,
-      needs_reconnect: !row.token_expires_at || Date.parse(row.token_expires_at) <= now,
+      // Unified Login tokens have no expiry (null); an old Instagram Login row with none was unknown.
+      needs_reconnect: row.token_expires_at ? Date.parse(row.token_expires_at) <= now : row.account_type !== "UNIFIED",
     })),
   });
 }
@@ -144,7 +150,7 @@ async function connectionFor(
 ) {
   const { data, error } = await ctx.supa
     .from("ig_connections")
-    .select("id, access_token, token_expires_at, ig_username")
+    .select("id, access_token, token_expires_at, ig_username, ig_user_id")
     .eq("id", connectionId)
     .eq("org_id", ctx.orgId)
     .maybeSingle();
@@ -153,7 +159,7 @@ async function connectionFor(
 }
 
 async function graphGet(token: string, path: string) {
-  const url = path.startsWith("http") ? path : `https://graph.instagram.com/${GRAPH_VERSION}${path}`;
+  const url = path.startsWith("http") ? path : `https://graph.facebook.com/${GRAPH_VERSION}/${path.replace(/^\/+/, "")}`;
   const glue = url.includes("?") ? "&" : "?";
   const res = await fetch(`${url}${glue}access_token=${encodeURIComponent(token)}`, { redirect: "error" });
   const body = await res.json().catch(() => null);
@@ -246,7 +252,7 @@ async function media(ctx: Context, body: Record<string, unknown>) {
   const limit = Math.min(Math.max(Number(body.limit) || 24, 1), 50);
   const result = await graphGet(
     connection.access_token,
-    `me/media?fields=id,caption,media_type,media_url,permalink,timestamp&limit=${limit}`
+    `${connection.ig_user_id}/media?fields=id,caption,media_type,media_url,permalink,timestamp&limit=${limit}`
   );
   if (!result.ok) {
     const code = (result.body as { error?: { code?: number } } | null)?.error?.code;
@@ -457,24 +463,94 @@ async function refresh(ctx: Context, body: Record<string, unknown>) {
   const connectionId = uuidish(body.connection_id);
   const connection = await connectionFor(ctx, connectionId);
   if (!connection) return ctx.json({ error: "Connection not found in this workspace." }, 404);
-  const res = await fetch(
-    `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(connection.access_token)}`,
-    { redirect: "error" }
-  );
-  const bodyJson = await res.json().catch(() => null) as Record<string, unknown> | null;
-  const token = typeof bodyJson?.access_token === "string" ? bodyJson.access_token : "";
-  const expiresIn = Number(bodyJson?.expires_in) || 60 * 24 * 3600;
-  if (!res.ok || !token)
-    return ctx.json({ error: "Instagram refused the token refresh. Reconnect the account instead." }, 502);
+  // Unified Login tokens belong to the client's business and don't expire: "renew" checks the
+  // token still works. It stops when they remove Filey or move the account: then reconnect.
+  const check = await graphGet(connection.access_token, `${connection.ig_user_id}?fields=id,username`);
+  if (!check.ok) return ctx.json({ error: "Instagram no longer accepts this connection. Reconnect the account." }, 502);
   const { error } = await ctx.supa
     .from("ig_connections")
-    .update({
-      access_token: token,
-      token_expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
-      updated_at: new Date().toISOString(),
-    })
+    .update({ token_expires_at: null, updated_at: new Date().toISOString() })
     .eq("id", connection.id)
     .eq("org_id", ctx.orgId);
   if (error) throw error;
   return ctx.json({ ok: true, needs_reconnect: false });
+}
+
+// -- Inbox: the account's DMs, read and answered from Filey ---------------------
+type GraphRow = Record<string, unknown>;
+const rowsOf = (value: unknown): GraphRow[] =>
+  Array.isArray(value) ? value.filter(isRecord) : isRecord(value) && Array.isArray(value.data) ? value.data.filter(isRecord) : [];
+const graphError = (result: { body: unknown }, fallback: string) => {
+  const error = isRecord(result.body) && isRecord(result.body.error) ? result.body.error : null;
+  return error?.code === 190 ? "The Instagram connection expired. Reconnect it and try again."
+    : error?.code === 10 || error?.code === 200 ? "Instagram has not allowed messaging for this app yet (it needs the messages permission)."
+    : fallback;
+};
+
+async function conversations(ctx: Context, body: Record<string, unknown>) {
+  const connection = await connectionFor(ctx, uuidish(body.connection_id));
+  if (!connection) return ctx.json({ error: "Connect the Instagram account first." }, 400);
+  const result = await graphGet(connection.access_token,
+    `${connection.ig_user_id}/conversations?platform=instagram&limit=25&fields=id,updated_time,participants,messages.limit(1){message,created_time,from}`);
+  if (!result.ok) return ctx.json({ error: graphError(result, "Could not load the Instagram chats.") }, 502);
+  const threads = rowsOf(result.body).map((row) => {
+    const people = rowsOf(row.participants);
+    const other = people.find((p) => str(p.id) !== connection.ig_user_id && str(p.username) !== connection.ig_username);
+    const last = rowsOf(row.messages)[0];
+    return {
+      id: str(row.id),
+      with: str(other?.username) || "Instagram user",
+      withId: str(other?.id) || undefined,
+      updated: str(row.updated_time),
+      preview: str(last?.message) || undefined,
+    };
+  }).filter((t) => t.id);
+  return ctx.json({ threads });
+}
+
+async function messages(ctx: Context, body: Record<string, unknown>) {
+  const connection = await connectionFor(ctx, uuidish(body.connection_id));
+  if (!connection) return ctx.json({ error: "Connect the Instagram account first." }, 400);
+  const thread = str(body.thread_id);
+  if (!/^[A-Za-z0-9_:=-]{4,200}$/.test(thread)) return ctx.json({ error: "Choose a chat." }, 400);
+  const result = await graphGet(connection.access_token,
+    `${encodeURIComponent(thread)}?fields=messages.limit(30){id,message,created_time,from}`);
+  if (!result.ok) return ctx.json({ error: graphError(result, "Could not load this chat.") }, 502);
+  const list = rowsOf(isRecord(result.body) ? result.body.messages : null).map((row) => {
+    const from = isRecord(row.from) ? row.from : {};
+    const fromId = str(from.id);
+    return {
+      id: str(row.id),
+      text: str(row.message) || "[attachment]",
+      at: str(row.created_time),
+      fromMe: fromId === connection.ig_user_id || str(from.username) === connection.ig_username,
+      fromId: fromId || undefined,
+      from: str(from.username) || undefined,
+    };
+  }).filter((m) => m.id).sort((a, b) => a.at.localeCompare(b.at));
+  return ctx.json({ messages: list });
+}
+
+async function send(ctx: Context, body: Record<string, unknown>) {
+  const connection = await connectionFor(ctx, uuidish(body.connection_id));
+  if (!connection) return ctx.json({ error: "Connect the Instagram account first." }, 400);
+  const recipient = str(body.recipient_id);
+  const text = str(body.text);
+  if (!/^\d{5,30}$/.test(recipient)) return ctx.json({ error: "Choose who to message." }, 400);
+  if (!text || text.length > 1000) return ctx.json({ error: "Write a message of at most 1,000 characters." }, 400);
+  const res = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${connection.ig_user_id}/messages`, {
+    method: "POST",
+    redirect: "error",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${connection.access_token}` },
+    body: JSON.stringify({ recipient: { id: recipient }, message: { text } }),
+  });
+  const result = { ok: res.ok, body: await res.json().catch(() => null) };
+  if (!result.ok) {
+    const error = isRecord(result.body) && isRecord(result.body.error) ? result.body.error : null;
+    const windowClosed = error?.code === 10 || error?.error_subcode === 2534022;
+    return ctx.json({ error: windowClosed
+      ? "Instagram only allows a reply within 24 hours of their last message."
+      : graphError(result, "Instagram did not accept the message.") }, 502);
+  }
+  return ctx.json({ ok: true, message_id: isRecord(result.body) ? str(result.body.message_id) : "" });
 }

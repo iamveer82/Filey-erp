@@ -83,7 +83,7 @@ const toolModules: Record<string,string> = {
   stock_history:"inventory",reschedule_follow_up:"follow-ups",add_crm_note:"crm",
 };
 const domains: Record<string,string> = { sales:"invoicing",inventory:"inventory",accounting:"accounting",crm:"crm",people:"people",logistics:"delivery-challans",messaging:"integrations",social:"marketing",reminders:"follow-ups" };
-const ADMIN_TOOLS = new Set(["run_shell","computer_use","agent_computer","browser","workspace_browser","http_fetch",
+const ADMIN_TOOLS = new Set(["run_shell","computer_use","agent_computer","browser","workspace_browser","filey_ui","sensitive_screen_action","http_fetch",
   "list_users","create_user","set_user_active","update_company_profile"]);
 /** Tools that belong to no business module: orientation, the agent's own
  *  memory and skills, public web/reference reads, and per-account secrets

@@ -44,7 +44,7 @@ import { addSkill, findSkill, loadSkills } from "./agentSkills";
 import { BUNDLED_PACKS, bundledSkill, bundledSkillFile, isBundledSkill, skillScriptJob } from "./bundledSkills";
 import { saveSecret, recallSecret, listSecrets, secretSubstitutions } from "./secretStore";
 import { addReminder, listReminders, removeReminder } from "./reminders";
-import { pendingApprovals, wasParked, describeRequest } from "./agentApprovals";
+import { pendingApprovals, wasParked, wasAsked, describeRequest } from "./agentApprovals";
 import { addTask, loadTasks, updateTask, describeTrigger, WATCH_EVENTS, type Schedule, type WatchEvent } from "./agentTasks";
 import { alwaysOnSettings } from "./alwaysOn";
 import { reportMoney } from "./reportMoney";
@@ -1611,6 +1611,21 @@ const OFFICE_IMAGE_PARAMS = {
   },
   required: ["app", "action"],
 };
+
+/** The agent's Instagram inbox: Filey's Meta app first, the Composio connection as the backup. */
+async function instagramRoute(): Promise<{
+  via: string;
+  threads: () => Promise<{ id: string; with: string; withId?: string; updated: string; preview?: string }[]>;
+  messages: (threadId: string) => Promise<{ text: string; at: string; fromMe: boolean; fromId?: string; from?: string }[]>;
+  send: (recipientId: string, text: string) => Promise<string>;
+} | null> {
+  const { instagram, metaInstagram } = await import("./instagram");
+  const meta = await metaInstagram();
+  if (meta) return { via: "meta", threads: () => instagram.threads(meta.id), messages: id => instagram.messages(meta.id, id), send: (to, text) => instagram.send(meta.id, to, text) };
+  const ig = await import("./instagramInbox");
+  if (!(await ig.instagramConnected())) return null;
+  return { via: "composio backup", threads: ig.listThreads, messages: ig.listMessages, send: ig.sendDm };
+}
 
 export const TOOLS: ToolDef[] = [
   {
@@ -3424,6 +3439,59 @@ export const TOOLS: ToolDef[] = [
         return { error: `Unknown page. Choose: ${NAV_PAGES.join(", ")}` };
       if (typeof window !== "undefined") window.location.hash = `#/${page}`;
       return { ok: true, message: `Opened ${page}.` };
+    },
+  },
+  {
+    name: "filey_ui",
+    ownerOnly: true,
+    description:
+      "Use Filey's own screens like the owner does, for anything no other Filey tool covers (a setting, a switch, a filter, a form). read = the open section (or `page`, opened first) as text with every control numbered [n]; then click / fill (value) / choose (a list option, value) / key (Enter, Escape, Tab, ArrowDown, ArrowUp) by `index`. Each action returns the screen after it. Buttons that delete, send, pay, publish or sign out are refused: use their own tools, which ask the owner.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["read", "click", "fill", "choose", "key"] },
+        page: { type: "string", enum: NAV_PAGES, description: "read only: open this section first." },
+        index: { type: "integer", minimum: 1, description: "Control number from the last read." },
+        value: { type: "string", description: "Text for fill, option for choose." },
+        key: { type: "string", enum: ["Enter", "Escape", "Tab", "ArrowDown", "ArrowUp"] },
+        offset: { type: "integer", minimum: 0, description: "read: next_offset from the previous read." },
+      },
+      required: ["action"],
+    },
+    run: async (a) => {
+      if (typeof window === "undefined") return { error: "Filey's screens are only reachable in the app." };
+      const { actOnFileyScreen } = await import("./fileyUi");
+      if (a.action === "read" && typeof a.page === "string" && a.page) {
+        const page = lc(a.page).replace(/^\/+/, "");
+        if (!NAV_PAGES.includes(page)) return { error: `Unknown page. Choose: ${NAV_PAGES.join(", ")}` };
+        if (window.location.hash !== `#/${page}`) {
+          window.location.hash = `#/${page}`;
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
+      return actOnFileyScreen(a);
+    },
+  },
+  {
+    name: "sensitive_screen_action",
+    ownerOnly: true,
+    sensitive: true,
+    description:
+      "On a Filey screen, do what filey_ui refuses (delete, send, pay, publish, approve, sign out…) once the owner approves it. Name the control exactly as filey_ui's last read shows it (pass its index too when names repeat). Filey's own \"Are you sure?\" box for it is answered as part of the same approved action. Passwords and keys stay the owner's to type.",
+    parameters: {
+      type: "object",
+      properties: {
+        control: { type: "string", description: "The control's name exactly as filey_ui read shows it." },
+        index: { type: "integer", minimum: 1 },
+        action: { type: "string", enum: ["click", "fill", "choose"] },
+        value: { type: "string", description: "fill / choose only." },
+      },
+      required: ["control"],
+    },
+    run: async (a) => {
+      if (typeof window === "undefined") return { error: "Filey's screens are only reachable in the app." };
+      const { approvedScreenAction } = await import("./fileyUi");
+      return approvedScreenAction(a);
     },
   },
   {
@@ -6082,6 +6150,112 @@ export const TOOLS: ToolDef[] = [
     },
     run: async (a) =>
       composioExecute(str(a.tool_slug), (a.arguments as Record<string, unknown>) || {}),
+  },
+
+  // ---------- Instagram inbox + automations (Marketing → Instagram DMs): Meta first, Composio backup ----------
+  {
+    name: "instagram_inbox",
+    ownerOnly: true,
+    description:
+      "Read the owner's Instagram DMs. Without thread_id: the latest chats (who, last message time). With thread_id: that chat's messages, oldest first.",
+    parameters: { type: "object", properties: { thread_id: { type: "string" } } },
+    run: async (a) => {
+      const box = await instagramRoute();
+      if (!box) return { error: "Instagram is not connected. Connect it in Marketing → Instagram DMs." };
+      const thread = str(a.thread_id);
+      if (!thread) return { via: box.via, chats: (await box.threads()).map(t => ({ thread_id: t.id, with: t.with, recipient_id: t.withId, updated: t.updated, preview: t.preview })) };
+      return { via: box.via, thread_id: thread, messages: (await box.messages(thread)).map(m => ({ from: m.fromMe ? "us" : m.from || "them", text: m.text, at: m.at })) };
+    },
+  },
+  {
+    name: "send_instagram_dm",
+    ownerOnly: true,
+    sensitive: true,
+    description:
+      "Send an Instagram DM from the owner's account. Use the chat's thread_id from instagram_inbox (or recipient_id), and always pass `to` (their username). Instagram only allows a DM within 24 hours of their last message.",
+    parameters: {
+      type: "object",
+      properties: {
+        to: { type: "string", description: "Their Instagram username; the owner approves sending to this name." },
+        thread_id: { type: "string" },
+        recipient_id: { type: "string" },
+        text: { type: "string" },
+      },
+      required: ["text"],
+    },
+    run: async (a) => {
+      const box = await instagramRoute();
+      if (!box) return { error: "Instagram is not connected. Connect it in Marketing → Instagram DMs." };
+      const text = str(a.text);
+      const to = str(a.to).replace(/^@/, "");
+      let recipient = str(a.recipient_id);
+      const thread = str(a.thread_id);
+      const chat = (await box.threads().catch(() => [])).find(t => (thread && t.id === thread) || (recipient && t.withId === recipient));
+      if (!recipient && thread) recipient = chat?.withId ?? (await box.messages(thread)).find(m => !m.fromMe)?.fromId ?? "";
+      const name = chat?.with?.replace(/^@/, "") || to;
+      // The owner approved the name they read, so the chat must be with that person.
+      if (to && (thread || recipient) && !chat?.with)
+        return { error: `I could not match @${to} to that chat. Pass the thread_id from instagram_inbox. Nothing was sent.` };
+      if (to && chat?.with && name.toLowerCase() !== to.toLowerCase())
+        return { error: `That chat is with @${name}, not @${to}. Nothing was sent.` };
+      if (!recipient) return { error: "Pass the chat's thread_id from instagram_inbox." };
+      return { ok: true, via: box.via, message_id: await box.send(recipient, text) };
+    },
+  },
+  {
+    name: "list_instagram_auto_replies",
+    description: "The Instagram keyword automations (DM and comment), whether each is on, and how many replies each sent.",
+    parameters: { type: "object", properties: {} },
+    run: async () => {
+      const { instagram, metaInstagram } = await import("./instagram");
+      if (await metaInstagram()) {
+        const rules = (await instagram.automations()).map(r => ({ id: r.id, name: r.name, on: r.trigger_type, keywords: r.keywords,
+          reply: r.dm_message, public_reply: r.comment_reply, active: r.is_active, sent: r.stats.sent }));
+        return { via: "meta", rules };
+      }
+      const ig = await import("./instagramInbox");
+      return { via: "composio backup", rules: await ig.loadAutoReplies(), recent: ig.instagramActivity().slice(0, 10) };
+    },
+  },
+  {
+    name: "save_instagram_auto_reply",
+    ownerOnly: true,
+    sensitive: true,
+    description:
+      "Create or change an Instagram keyword automation that then runs by itself: on=dm (someone DMs a keyword) or on=comment (someone comments a keyword on any post). reply = the DM sent back ({{username}} works); public_reply = the reply under a comment. Pass id to change one, active=false to pause it.",
+    parameters: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        on: { type: "string", enum: ["dm", "comment"] },
+        keywords: { type: "array", items: { type: "string" } },
+        reply: { type: "string" },
+        public_reply: { type: "string" },
+        active: { type: "boolean" },
+      },
+      required: ["on", "reply"],
+    },
+    run: async (a) => {
+      const on = a.on === "comment" ? "comment" : "dm";
+      const keywords = Array.isArray(a.keywords) ? a.keywords.map(String).map(k => k.trim().toLowerCase()).filter(Boolean) : [];
+      const { instagram, metaInstagram, newDraft, toInput } = await import("./instagram");
+      const meta = await metaInstagram();
+      if (meta) {
+        // Meta: the automation runs on Filey's server the moment the DM or comment arrives.
+        const publicReply = str(a.public_reply);
+        const draft = { ...newDraft(), name: `${on === "dm" ? "DM" : "Comment"}: ${keywords.join(", ") || "any"}`.slice(0, 120),
+          target: on === "dm" ? "dm" as const : "any" as const, match: "words" as const, keywords,
+          dm_message: str(a.reply), buttons: [], publicReply: on === "comment" && !!publicReply, comment_reply: publicReply || null };
+        const id = await instagram.save(meta.id, toInput(draft, typeof a.active === "boolean" ? a.active : true), str(a.id) || undefined);
+        return { ok: true, via: "meta", id, note: "It runs on Filey's server, even with Filey closed." };
+      }
+      const ig = await import("./instagramInbox");
+      const rule = await ig.saveAutoReply({
+        id: str(a.id) || undefined, on, reply: str(a.reply), keywords,
+        publicReply: str(a.public_reply) || undefined, active: typeof a.active === "boolean" ? a.active : undefined,
+      });
+      return { ok: true, via: "composio backup", rule, note: "It runs on this computer while Filey is open (tray included)." };
+    },
   },
 
   // ---------- skills (reusable procedures, loaded on demand) ----------
@@ -8929,6 +9103,26 @@ export function approvalArgs(
   return preview;
 }
 
+/** The one line the owner answers Yes or No to from a phone. Only the exact call it
+ *  describes runs (remoteAgentTurn signs the full arguments), so nothing the call
+ *  carries may be left out of the line except the chat IDs the tool checks itself. */
+export function approvalQuestion(name: string, args: Record<string, unknown>): string {
+  const preview = approvalArgs(name, args);
+  const word = (key: string) => typeof preview[key] === "string" ? (preview[key] as string).replace(/\s+/g, " ").trim() : "";
+  const toKey = ["to", "recipient", "phone", "email"].find(word);
+  const textKey = ["text", "message", "body"].find(word);
+  const where = /instagram/.test(name) ? " on Instagram" : /whatsapp/.test(name) ? " on WhatsApp" : /telegram/.test(name) ? " on Telegram" : /email/.test(name) ? " by email" : "";
+  const pair = toKey && textKey;
+  // send_instagram_dm refuses a chat that is not with `to`, so its IDs add nothing for the owner.
+  const shown = new Set(pair ? [toKey, textKey, ...(name === "send_instagram_dm" ? ["recipient_id", "thread_id"] : [])] : []);
+  const rest = Object.entries(preview)
+    .filter(([key, value]) => !shown.has(key) && value !== undefined && value !== null && value !== "")
+    .map(([key, value]) => `${key.replace(/_/g, " ")}: ${typeof value === "string" ? value : JSON.stringify(value)}`);
+  const extra = rest.length ? ` (${rest.join(", ")})` : "";
+  if (pair) return `Send "${word(textKey)}" to ${word(toKey)}${where}${extra}?`;
+  return `${name.replace(/_/g, " ").replace(/^./, c => c.toUpperCase())}${extra}?`;
+}
+
 export async function runTool(
   name: string,
   args: Record<string, unknown>,
@@ -9041,6 +9235,10 @@ export async function runTool(
     if (wasParked(args)) {
       log.info("agent", `${name} parked for approval`);
       return { waiting_for_approval: true, note: "Saved for the owner's OK in Filey (Automations → Needs your OK). It runs once if they approve. Do not retry it or find another way to do it; carry on and mention it in your summary." };
+    }
+    if (wasAsked(args)) {
+      log.info("agent", `${name} waiting for the owner's Yes/No`);
+      return { waiting_for_approval: true, note: "The app is asking the owner Yes or No for exactly this, right under your reply. Do not ask them yourself, describe the call, retry it or find another way. Reply in one short line, or not at all." };
     }
     log.warn("agent", `${name} refused: not approved`);
     return { error: "Cancelled — the user did not approve this action." };

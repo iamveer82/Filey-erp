@@ -4,7 +4,7 @@ import { startProactiveAgent } from "./proactiveAgent";
 import { autoStartTelegram, startTelegramAgent } from "./telegramAgent";
 import { runPendingAgentTask } from "./agentProcessorRunner";
 import { fileyAgentEnabled, startFileyAgent } from "./fileyAgent";
-import { startAlwaysOn } from "./alwaysOn";
+import { HEARTBEAT_EVENT, startAlwaysOn } from "./alwaysOn";
 
 export function startDesktopServices(): void {
   // Tray, heartbeat and pause: the agent keeps working after the window closes.
@@ -17,6 +17,8 @@ export function startDesktopServices(): void {
   startWaAgent();
   startTelegramAgent();
   startProactiveAgent();
+  // Instagram keyword auto-replies (Marketing → Instagram DMs); idle until a rule is switched on.
+  void import("./instagramInbox").then(m => m.startInstagramAutoReplies(HEARTBEAT_EVENT)).catch(() => undefined);
   void autoStartBridge().catch(() => console.warn("WhatsApp could not start; open Integrations to retry."));
   void autoStartTelegram().catch(() => console.warn("Telegram could not start; open Integrations to retry."));
   void (async () => {

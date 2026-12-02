@@ -24,6 +24,8 @@ const EXEMPT: Record<string, string> = {
   connect_whatsapp: "shows a pairing QR to the owner; sends nothing to anyone",
   list_social_accounts: "read-only: lists the user's own connected accounts",
   list_social_posts: "read-only: lists the user's own posts",
+  instagram_inbox: "read-only: reads the owner's own Instagram chats; sending is send_instagram_dm, which is sensitive",
+  list_instagram_auto_replies: "read-only: lists the owner's own rules; saving one is save_instagram_auto_reply, which is sensitive",
 };
 
 describe("outbound tools carry the sensitive flag", () => {

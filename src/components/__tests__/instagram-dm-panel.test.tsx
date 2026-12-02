@@ -28,7 +28,7 @@ it("turns a draft into what the server stores, and says what is missing", () => 
     .toMatchObject({ trigger_type: "story_mention", keywords: [], comment_reply: null, also_match_in_dms: false });
   expect(draftProblems(newDraft())).toEqual([
     "Give the automation a name.", "Pick the post or reel to watch.", "Add at least one keyword, or choose “any word”.",
-    "Button “Send me the link” needs a full link starting with https://.",
+    "Button “Send me the link” needs a web address, like https://gofiley.com.",
   ]);
   expect(draftFrom(saved)).toMatchObject({ target: "post", match: "words", publicReply: true });
 });
