@@ -1,4 +1,5 @@
 import Step from "../components/DocumentStep";
+import { approvalState, approvePurchaseOrder, poApprovedAt, poValue } from "../lib/approvals";
 import { COUNTRY_OPTIONS } from "../lib/taxRegimes";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -18,6 +19,7 @@ import {
   PenTool,
   CreditCard,
   PackageCheck,
+  BadgeCheck,
   SeparatorHorizontal,
   Truck,
   Send,
@@ -982,6 +984,28 @@ function Editor({
     () => docTotals(docItems, form.discount ?? 0, form.tax_rate ?? 0, form.unit_price_formula),
     [docItems, form.discount, form.tax_rate, form.unit_price_formula]
   );
+  const [approval, setApproval] = useState<{ limit: number; admin: boolean; at: string | null }>({ limit: 0, admin: false, at: null });
+  useEffect(() => {
+    let live = true;
+    Promise.all([approvalState(), form.id ? poApprovedAt(form.id) : Promise.resolve(null)])
+      .then(([s, at]) => { if (live) setApproval({ limit: s.purchase, admin: s.admin, at }); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [form.id]);
+  const needsApproval = approval.limit > 0 && !approval.at && poValue({ total: totals.total, fx_rate: form.fx_rate }) > approval.limit;
+  const approve = async () => {
+    if (saving || !form.id) return;
+    setSaving(true);
+    try {
+      const at = await approvePurchaseOrder(form.id);
+      setApproval((a) => ({ ...a, at }));
+      toast.success(`${form.po_number} approved.`);
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   useEffect(() => {
     setPreviewPage(1);
@@ -1393,6 +1417,8 @@ function Editor({
             <ArrowLeft size={15} /> Back
           </button>
           <Badge tone={statusTone(form.status)}>{form.status}</Badge>
+          {form.status === "draft" && needsApproval && <Badge tone="warn">Needs approval</Badge>}
+          {approval.at && <Badge tone="success">Approved</Badge>}
           {!form.id && <span className="text-xs font-medium text-brand-400">Unsaved</span>}
 
           <button className="btn-ghost" onClick={() => setViewOpen(true)}>
@@ -1415,6 +1441,11 @@ function Editor({
             <Building2 size={15} /> Company
           </button>
 
+          {form.status === "draft" && needsApproval && approval.admin && form.id && (
+            <button className="btn-ghost" onClick={approve} disabled={saving}>
+              <BadgeCheck size={15} /> Approve
+            </button>
+          )}
           {form.status === "draft" && (
             <button className="btn-ghost" onClick={() => setStatus("sent")} disabled={saving}>
               <Send size={15} /> Mark sent

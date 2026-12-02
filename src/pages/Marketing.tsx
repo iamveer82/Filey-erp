@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { taxRegimeFor } from "../lib/taxRegimes";
 import { Link, useNavigate } from "react-router-dom";
-import { Copy, Download, Globe, Sparkles, UserSearch } from "lucide-react";
+import { Download, Globe, Sparkles, UserSearch } from "lucide-react";
 
 import { crm, billing, getCacheScope, type CrmCustomer } from "../lib/api";
 import {
   buildLeads,
   leadStats,
   leadsToCsvRows,
-  findDuplicates,
   HOT_SCORE,
   type Lead,
 } from "../lib/marketing";
@@ -18,6 +17,7 @@ import { downloadCsv } from "../lib/csv";
 import CampaignsPanel from "../components/CampaignsPanel";
 import OptOutsPanel from "../components/OptOutsPanel";
 import InstagramHub from "../components/InstagramInbox";
+import DuplicateCustomers from "../components/DuplicateCustomers";
 import { enrichFromWebsite, type CompanyDetails } from "../lib/scout";
 import { reachReady } from "../lib/reach";
 import { useUI } from "../lib/ui";
@@ -77,7 +77,6 @@ export default function Marketing() {
   useLiveSync(load);
 
   const stats = useMemo(() => leadStats(leads), [leads]);
-  const duplicates = useMemo(() => findDuplicates(leads), [leads]);
 
   const shown = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -299,36 +298,7 @@ export default function Marketing() {
             ]}
           />
 
-          {duplicates.length > 0 && (
-            <div className="mt-4 rounded-xl border border-border bg-card p-4">
-              <p className="flex items-center gap-2 text-sm font-medium text-ink">
-                <Copy size={15} className="text-brand-400" />
-                {duplicates.length} possible duplicate{duplicates.length > 1 ? "s" : ""}
-              </p>
-              <p className="mt-0.5 text-[12.5px] text-brand-500">
-                Same business on more than one record - merging is left to you, since
-                picking the wrong survivor loses its invoice history.
-              </p>
-              <ul className="mt-3 space-y-2">
-                {duplicates.slice(0, 8).map((g) => (
-                  <li key={`${g.reason}-${g.key}`} className="text-[12.5px]">
-                    <span className="text-brand-500">{g.reason}:</span>{" "}
-                    {g.leads.map((l, i) => (
-                      <span key={l.customer.id}>
-                        {i > 0 && <span className="text-brand-400"> · </span>}
-                        <button
-                          className="text-ink underline underline-offset-2 cursor-pointer"
-                          onClick={() => nav(`/customers/${l.customer.id}`)}
-                        >
-                          {l.customer.name}
-                        </button>
-                      </span>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <DuplicateCustomers customers={leads.map((l) => l.customer)} onMerged={load} />
         </>
       )}
 

@@ -130,6 +130,50 @@ export function parseStatementCsv(text: string): StatementLine[] {
   return out;
 }
 
+/** Parse a SWIFT MT940 statement. Each `:61:` line is one booking
+ *  (YYMMDD value date, optional MMDD entry date, C/D/RC/RD mark, optional funds
+ *  code, amount with a decimal comma); the `:86:` block after it, which can run
+ *  over several lines, is the narrative. A reversal (RC/RD) flips the sign. */
+export function parseMt940(text: string): StatementLine[] {
+  const out: StatementLine[] = [];
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  let open: StatementLine | null = null;
+  let field = "";
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    const tag = line.match(/^:(\d\d[A-Z]?):(.*)$/);
+    if (tag) {
+      field = tag[1];
+      if (field === "61") {
+        const m = tag[2].match(/^(\d{2})(\d{2})(\d{2})(?:\d{4})?(RC|RD|C|D)[A-Z]?(\d+(?:,\d*)?)(?:N\w{3})?(.*)$/);
+        open = null;
+        if (!m) continue;
+        const day = `20${m[1]}-${m[2]}-${m[3]}`;
+        const value = Number(m[5].replace(",", "."));
+        if (!validYmd(day) || !Number.isFinite(value)) continue;
+        const out_ = m[4] === "D" || m[4] === "RC";
+        open = {
+          date: day,
+          description: m[6].replace(/\/\/.*$/, "").trim(),
+          amount: out_ ? -value : value,
+          direction: out_ ? "out" : "in",
+        };
+        out.push(open);
+      } else if (field === "86" && open) {
+        open.description = tag[2].trim() || open.description;
+      }
+    } else if (field === "86" && open && line.trim() && !/^-\}?$/.test(line.trim())) {
+      open.description = `${open.description} ${line.trim()}`.trim();
+    }
+  }
+  return out;
+}
+
+/** A statement file of either kind: MT940 when it has bookings, else CSV. */
+export function parseStatement(text: string): StatementLine[] {
+  return /^:61:/m.test(text) && /^:(20|25|60[FM]):/m.test(text) ? parseMt940(text) : parseStatementCsv(text);
+}
+
 function daysBetween(a: string, b: string): number {
   if (!validYmd(a) || !validYmd(b)) return Infinity;
   const ta = Date.parse(a);

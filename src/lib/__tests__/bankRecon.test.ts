@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseStatementCsv, matchStatement, BookTxn } from "../bankRecon";
+import { parseStatementCsv, parseMt940, parseStatement, matchStatement, BookTxn } from "../bankRecon";
 
 describe("parseStatementCsv", () => {
   it("parses a single signed-amount statement, normalising day-first dates", () => {
@@ -150,5 +150,37 @@ describe("num parsing", () => {
   it("leaves an ordinary amount positive", () => {
     const csv = ["Date,Description,Amount", "2026-04-01,Deposit,\"1,234.56\""].join("\n");
     expect(parseStatementCsv(csv)[0].amount).toBe(1234.56);
+  });
+});
+
+describe("parseMt940", () => {
+  const sta = [
+    ":20:STMT2611",
+    ":25:AE070331234567890123456",
+    ":28C:00001/001",
+    ":60F:C261101AED10000,00",
+    ":61:2611021102D500,00NTRFNONREF//BANK1",
+    ":86:Payment to Gulf Supplies",
+    "invoice 44",
+    ":61:261103C1200,5NTRFINV-7",
+    ":61:261104RD75,00NCHGREV",
+    ":86:Fee refund",
+    ":62F:C261104AED10775,50",
+    "-}",
+  ].join("\r\n");
+
+  it("reads bookings, multi-line narratives and reversals", () => {
+    expect(parseMt940(sta)).toEqual([
+      { date: "2026-11-02", description: "Payment to Gulf Supplies invoice 44", amount: -500, direction: "out" },
+      { date: "2026-11-03", description: "INV-7", amount: 1200.5, direction: "in" },
+      { date: "2026-11-04", description: "Fee refund", amount: 75, direction: "in" },
+    ]);
+  });
+
+  it("is picked by parseStatement, which still reads CSV", () => {
+    expect(parseStatement(sta)).toHaveLength(3);
+    expect(parseStatement("Date,Description,Amount\n2026-03-01,Rent,-500")).toEqual([
+      { date: "2026-03-01", description: "Rent", amount: -500, direction: "out" },
+    ]);
   });
 });

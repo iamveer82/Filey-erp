@@ -67,7 +67,7 @@ const toolModules: Record<string,string> = {
   list_purchase_orders:"purchase-orders",update_purchase_order_status:"purchase-orders",receive_purchase_order:"purchase-orders",
   list_follow_ups:"follow-ups",complete_follow_up:"follow-ups",
   save_bank_account:"bank-accounts",save_email_template:"email-templates",delete_email_template:"email-templates",
-  update_customer:"customers",update_supplier:"suppliers",update_product:"inventory",update_order_status:"orders",
+  update_customer:"customers",merge_customers:"customers",move_stock:"inventory",update_supplier:"suppliers",update_product:"inventory",update_order_status:"orders",
   update_cheque_status:"cheques",update_payment_receipt_status:"payment-receipts",
   create_employee:"people",update_employee:"people",mark_salary_paid:"people",list_attendance:"people",
   create_account:"accounting",post_journal_entry:"accounting",list_fixed_assets:"accounting",add_fixed_asset:"accounting",post_depreciation:"accounting",
@@ -84,7 +84,7 @@ const toolModules: Record<string,string> = {
 };
 const domains: Record<string,string> = { sales:"invoicing",inventory:"inventory",accounting:"accounting",crm:"crm",people:"people",logistics:"delivery-challans",messaging:"integrations",social:"marketing",reminders:"follow-ups" };
 const ADMIN_TOOLS = new Set(["run_shell","computer_use","agent_computer","browser","workspace_browser","filey_ui","sensitive_screen_action","http_fetch",
-  "list_users","create_user","set_user_active","update_company_profile"]);
+  "list_users","create_user","set_user_active","update_company_profile","list_webhooks","add_webhook","pause_webhook"]);
 /** Tools that belong to no business module: orientation, the agent's own
  *  memory and skills, public web/reference reads, and per-account secrets
  *  (credentialStore scopes those to the signed-in workspace already). Listed

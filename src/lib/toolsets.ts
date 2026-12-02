@@ -129,7 +129,7 @@ export const TOOLSETS: Record<string, { about: string; tools: string[] }> = {
   },
   inventory: {
     about: "Products, stock, batches",
-    tools: ["create_product", "update_product", "adjust_stock", "stock_history", "reorder_low_stock",
+    tools: ["create_product", "update_product", "adjust_stock", "move_stock", "stock_history", "reorder_low_stock",
       "expiry_report", "receive_batch", "write_off_batch"],
   },
   logistics: {
@@ -177,6 +177,7 @@ export const TOOLSETS: Record<string, { about: string; tools: string[] }> = {
       "set_deal_contact",
       "score_lead",
       "update_customer",
+      "merge_customers",
       "add_crm_note",
     ],
   },
@@ -224,6 +225,9 @@ export const TOOLSETS: Record<string, { about: string; tools: string[] }> = {
       "list_app_event_types",
       "turn_on_app_event",
       "turn_off_app_event",
+      "list_webhooks",
+      "add_webhook",
+      "pause_webhook",
       "list_email_templates",
       "save_email_template",
       "delete_email_template",

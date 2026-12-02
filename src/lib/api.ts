@@ -32,6 +32,7 @@ import {
 import { notifyDataChanged } from "./realtime";
 import { log } from "./log";
 import { localClient, withLocalTransaction } from "./localdb";
+import { sameLocation, stockByLocation } from "./stockLocations";
 import { loadModuleAccess } from "./moduleAccess";
 import { validateExpense, type ExpenseDetails } from "./expenseDetails";
 import { localWorkspaceOwner } from "./localAuth";
@@ -1499,7 +1500,7 @@ const clean = <T extends Record<string, unknown>>(o: T) =>
     Object.entries(o).filter(([, v]) => v !== undefined)
   ) as Record<string, unknown>;
 
-export type StockMovementType = "sale" | "purchase" | "order" | "in" | "out" | "adjust";
+export type StockMovementType = "sale" | "purchase" | "order" | "in" | "out" | "adjust" | "transfer";
 
 /** One row per stock quantity change. qty is signed: positive = in, negative = out. */
 export interface StockMovement {
@@ -1778,6 +1779,36 @@ export const erp = {
         await adjustProductStock(productId, delta, { type, ref: reference, note, date }, client);
         return { id: productId };
       });
+    }),
+  /** Move units between locations. The total on hand does not change; see
+   *  stockLocations.ts for how the two transfer rows encode the locations. */
+  transferStock: (productId: number, qty: number, from: string, to: string, note?: string) =>
+    online(async () => {
+      const q = Number(qty), src = from.trim(), dst = to.trim();
+      if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isFinite(q) || q <= 0 || q !== Number(q.toFixed(3)))
+        throw new Error("Choose a product and enter a quantity above zero with at most three decimals.");
+      if (sameLocation(src, dst)) throw new Error("Pick two different locations.");
+      if (src.length > 60 || dst.length > 60) throw new Error("Keep location names under 60 characters.");
+      const run = async (client: any) => {
+        const { data: row, error } = await client.from("products").select("quantity,user_id,org_id").eq("id", productId).single();
+        if (error || !row) throw new Error("Product not found or stock access denied.");
+        if (isLocalMode() && !localRowOwnedByActor(row)) throw new Error("Open cloud mode to move stock owned by another workspace author.");
+        const moves = await sChildren<StockMovement>("stock_movements", "product_id", productId, undefined, client);
+        const held = stockByLocation(Number(row.quantity) || 0, moves);
+        const key = [...held.keys()].find((k) => sameLocation(k, src)) ?? src;
+        const there = held.get(key) ?? 0;
+        if (q > there) throw new Error(`Only ${there} at ${src || "the main location"}.`);
+        const at = new Date().toISOString();
+        const text = (note?.trim() ? `${note.trim()} · ` : "") + `Moved from ${src || "main"} to ${dst || "main"}`;
+        await sInsertMany("stock_movements", [
+          { product_id: productId, qty: -q, type: "transfer", ref: key || null, note: text, moved_at: at },
+          { product_id: productId, qty: q, type: "transfer", ref: dst || null, note: text, moved_at: at },
+        ], client);
+      };
+      // One insert statement in the cloud, one local transaction on device:
+      // the two rows land together or not at all.
+      if (isLocalMode()) await withLocalTransaction(run);
+      else await run(sb());
     }),
   /** An absolute physical count with a durable request receipt. Retrying the
    *  same request confirms its result instead of applying its delta again. */
@@ -2972,6 +3003,47 @@ export const crm = {
     write({ k: "delete", t: "crm_customers", id: customerId }, () =>
       sDelete("crm_customers", customerId), undefined
     ),
+  /** Fold a duplicate customer into the one being kept: every invoice, quote,
+   *  order, deal, contact, note, advance and link moves over, blank fields on
+   *  the kept record are filled from the duplicate, then the duplicate goes.
+   *  Re-running after a cloud failure finishes the job: moved rows stay moved. */
+  mergeCustomers: (keepId: number, dropId: number) =>
+    online(async () => {
+      if (!Number.isSafeInteger(keepId) || !Number.isSafeInteger(dropId) || keepId <= 0 || dropId <= 0 || keepId === dropId)
+        throw new Error("Pick two different customers to merge.");
+      const run = async (client: any) => {
+        const read = async (id: number) => {
+          const { data, error } = await client.from("crm_customers").select("*").eq("id", id).single();
+          if (error || !data) throw new Error("Customer not found or access denied.");
+          return data as Record<string, unknown>;
+        };
+        const keep = await read(keepId), drop = await read(dropId);
+        const move = async (table: string, col: string, typeCol?: string, types?: string[]) => {
+          let q = client.from(table).update({ [col]: keepId }).eq(col, dropId);
+          if (typeCol) q = q.in(typeCol, types);
+          const { error } = await q;
+          if (error) throw new Error(`Could not move ${table.replace(/_/g, " ")}: ${error.message}`);
+        };
+        for (const t of ["invoice_docs", "quotations", "orders", "follow_ups", "crm_opportunities", "work_items"])
+          await move(t, "customer_id");
+        await move("crm_people", "company_id");
+        await move("crm_leads", "converted_company_id");
+        for (const t of ["crm_notes", "crm_tasks", "crm_activities"])
+          await move(t, "target_id", "target_type", ["company", "customer"]);
+        for (const t of ["email_messages", "call_logs"]) await move(t, "entity_id", "entity_type", ["customer"]);
+        await move("advances", "party_id", "party_type", ["customer"]);
+        await move("entity_links", "from_id", "from_type", ["customer"]);
+        await move("entity_links", "to_id", "to_type", ["customer"]);
+        const blank = (v: unknown) => v == null || (typeof v === "string" && !v.trim());
+        const fill: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(drop))
+          if (!["id", "user_id", "org_id", "created_at", "updated_at"].includes(k) && blank(keep[k]) && !blank(v)) fill[k] = v;
+        if (Object.keys(fill).length) await sUpdate("crm_customers", keepId, fill, client);
+        await sDelete("crm_customers", dropId, client);
+        return { kept: keepId, filled: Object.keys(fill) };
+      };
+      return isLocalMode() ? withLocalTransaction(run) : run(sb());
+    }),
   /** Addresses that must never receive a campaign. Read on every send. */
   optOuts: () =>
     readCached<EmailOptOut[]>(

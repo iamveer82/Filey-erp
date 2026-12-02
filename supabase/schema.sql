@@ -15307,6 +15307,452 @@ notify pgrst,'reload schema';
 alter table public.ig_automations drop constraint if exists ig_automations_trigger_type_check;
 alter table public.ig_automations add constraint ig_automations_trigger_type_check
   check (trigger_type in ('comment','live_comment','story_reply','story_mention','dm'));
+
+-- Source: supabase/2026-11-27-approval-limits.sql
+-- ============================================================================
+--  Approval limits (2026-11-27)
+--
+--  The workspace owner sets a purchase limit and an expense limit, in the
+--  company's base currency. Above the purchase limit a purchase order stays a
+--  draft until an owner or admin approves it; above the expense limit only an
+--  owner or admin can record the expense. Enforced in the database so every
+--  path obeys it: the app, the agent, the API and device sync.
+--
+--  No limit set (the default) = nothing changes for anyone.
+--  Idempotent: safe to re-run.
+-- ============================================================================
+
+alter table public.organizations add column if not exists approval_limits jsonb not null default '{}'::jsonb;
+alter table public.purchase_orders add column if not exists approved_by uuid;
+alter table public.purchase_orders add column if not exists approved_at timestamptz;
+
+create or replace function public.filey_is_admin() returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists(select 1 from public.org_members m
+    where m.org_id = public.current_org() and m.user_id = auth.uid() and m.role in ('owner', 'admin'))
+$$;
+
+create or replace function public.filey_approval_limit(p_org text, p_kind text) returns numeric
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case when (o.approval_limits ->> p_kind) ~ '^[0-9]{1,12}(\.[0-9]{1,2})?$'
+    then (o.approval_limits ->> p_kind)::numeric end
+  from public.organizations o where o.id::text = p_org
+$$;
+
+revoke all on function public.filey_is_admin(), public.filey_approval_limit(text, text) from public, anon;
+grant execute on function public.filey_is_admin(), public.filey_approval_limit(text, text) to authenticated;
+
+create or replace function public.filey_po_approval_gate() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_limit numeric;
+begin
+  -- Service-role jobs carry no user.
+  if auth.uid() is null then return new; end if;
+  if (tg_op = 'INSERT' and (new.approved_at is not null or new.approved_by is not null))
+     or (tg_op = 'UPDATE' and (new.approved_at is distinct from old.approved_at
+                               or new.approved_by is distinct from old.approved_by)) then
+    if not public.filey_is_admin() then
+      raise exception 'Only an owner or admin can approve purchase orders.' using errcode = '42501';
+    end if;
+    new.approved_by := case when new.approved_at is null then null else auth.uid() end;
+  elsif tg_op = 'UPDATE' and old.approved_at is not null and new.total is distinct from old.total
+        and not public.filey_is_admin() then
+    -- A changed amount needs a fresh approval.
+    new.approved_at := null;
+    new.approved_by := null;
+  end if;
+  if coalesce(new.status, 'draft') in ('draft', 'cancelled') or new.approved_at is not null then return new; end if;
+  -- Orders already past draft before a limit existed stay editable.
+  if tg_op = 'UPDATE' and new.status is not distinct from old.status and new.total is not distinct from old.total then
+    return new;
+  end if;
+  v_limit := public.filey_approval_limit(coalesce(new.org_id, public.current_org()), 'purchase');
+  if v_limit is null or v_limit <= 0 then return new; end if;
+  if new.total * coalesce(nullif(new.fx_rate, 0), 1) <= v_limit or public.filey_is_admin() then return new; end if;
+  raise exception 'This purchase order is above the approval limit (%). Ask an owner or admin to approve it first.', v_limit
+    using errcode = '42501';
+end $$;
+
+drop trigger if exists zz_po_approval_gate on public.purchase_orders;
+create trigger zz_po_approval_gate before insert or update on public.purchase_orders
+  for each row execute function public.filey_po_approval_gate();
+
+create or replace function public.filey_expense_approval_gate() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_limit numeric;
+begin
+  if auth.uid() is null then return new; end if;
+  if tg_op = 'UPDATE' and new.amount is not distinct from old.amount then return new; end if;
+  v_limit := public.filey_approval_limit(coalesce(new.org_id, public.current_org()), 'expense');
+  if v_limit is null or v_limit <= 0 or new.amount <= v_limit or public.filey_is_admin() then return new; end if;
+  raise exception 'Expenses above % need an owner or admin to record them.', v_limit using errcode = '42501';
+end $$;
+
+drop trigger if exists zz_expense_approval_gate on public.expenses;
+create trigger zz_expense_approval_gate before insert or update on public.expenses
+  for each row execute function public.filey_expense_approval_gate();
+
+notify pgrst, 'reload schema';
+
+-- Source: supabase/2026-11-27-outgoing-webhooks.sql
+-- ============================================================================
+--  Outgoing webhooks (2026-11-27)
+--
+--  An owner or admin registers HTTPS endpoints and picks events. Writes to
+--  invoices, customers, receipts and orders queue one signed JSON POST per
+--  subscribed endpoint; a pg_cron job sends them through pg_net every minute
+--  and retries failures with backoff (8 tries, about a day). Receivers verify
+--  X-Filey-Signature = "sha256=" || hex(hmac_sha256(raw body, endpoint secret)).
+--
+--  Needs pg_net, pg_cron and pgcrypto (all on hosted Supabase).
+--  Idempotent: safe to re-run.
+-- ============================================================================
+
+create schema if not exists filey_private;
+
+create or replace function public.filey_is_admin() returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists(select 1 from public.org_members m
+    where m.org_id = public.current_org() and m.user_id = auth.uid() and m.role in ('owner', 'admin'))
+$$;
+
+create table if not exists public.webhook_endpoints (
+  id bigint generated by default as identity primary key,
+  org_id text not null default public.current_org(),
+  url text not null,
+  events text[] not null default '{}',
+  secret text not null default encode(extensions.gen_random_bytes(24), 'hex'),
+  active boolean not null default true,
+  created_by uuid default auth.uid(),
+  last_status integer,
+  last_error text,
+  last_sent_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  -- HTTPS to a named host only: no IP literals or local names, so the database
+  -- cannot be pointed at its own network.
+  constraint webhook_url_public check (
+    length(url) <= 2000
+    and url ~ '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[^[:space:]]*)?$'
+    and substring(url from '^https://([^/:]+)') !~ '^[0-9.]+$'
+    and lower(substring(url from '^https://([^/:]+)')) !~ '(^|\.)(localhost|local|internal|localdomain|home|lan)$'
+    and position('.' in substring(url from '^https://([^/:]+)')) > 0),
+  constraint webhook_events_known check (
+    events <@ array['invoice.created', 'invoice.updated', 'customer.created', 'customer.updated',
+                    'payment.received', 'order.created', 'ping']::text[])
+);
+create index if not exists webhook_endpoints_org_idx on public.webhook_endpoints (org_id) where active;
+
+alter table public.webhook_endpoints enable row level security;
+drop policy if exists webhook_endpoints_admin on public.webhook_endpoints;
+create policy webhook_endpoints_admin on public.webhook_endpoints for all to authenticated
+  using (org_id = public.current_org() and public.filey_is_admin())
+  with check (org_id = public.current_org() and public.filey_is_admin());
+-- Delivery bookkeeping, owner and secret belong to the database, not the client.
+revoke all on public.webhook_endpoints from public, anon, authenticated;
+grant select, delete on public.webhook_endpoints to authenticated;
+grant insert (url, events, active), update (url, events, active) on public.webhook_endpoints to authenticated;
+
+create or replace function public.filey_webhook_endpoint_guard() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  new.org_id := public.current_org();
+  if tg_op = 'INSERT' and (select count(*) from public.webhook_endpoints where org_id = new.org_id) >= 5 then
+    raise exception 'A workspace can have up to 5 webhook endpoints.' using errcode = '54000';
+  end if;
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists webhook_endpoint_guard on public.webhook_endpoints;
+create trigger webhook_endpoint_guard before insert or update on public.webhook_endpoints
+  for each row when (auth.uid() is not null) execute function public.filey_webhook_endpoint_guard();
+
+create table if not exists filey_private.webhook_outbox (
+  id bigint generated always as identity primary key,
+  endpoint_id bigint not null references public.webhook_endpoints(id) on delete cascade,
+  event text not null,
+  payload jsonb not null,
+  attempts integer not null default 0,
+  next_at timestamptz not null default now(),
+  request_id bigint,
+  sent_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists webhook_outbox_due_idx on filey_private.webhook_outbox (next_at) where sent_at is null;
+revoke all on filey_private.webhook_outbox from public, anon, authenticated;
+
+-- Row images, minus anything huge (embedded logos, stamps) and share tokens.
+create or replace function filey_private.webhook_data(p_row jsonb) returns jsonb
+language sql immutable as $$
+  select coalesce(jsonb_object_agg(k, v), '{}'::jsonb) from jsonb_each(p_row) as e(k, v)
+  where k not in ('share_token', 'user_id')
+    and not (jsonb_typeof(v) = 'string' and length(v #>> '{}') > 8000)
+$$;
+
+create or replace function public.filey_webhook_event() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_event text; v_row jsonb;
+begin
+  -- Workspaces without webhooks pay one index probe, not a row copy.
+  if not exists (select 1 from public.webhook_endpoints e where e.org_id = new.org_id::text and e.active) then
+    return null;
+  end if;
+  v_row := to_jsonb(new);
+  -- Every save bumps both of these, so on their own they are not a change worth posting.
+  if tg_op = 'UPDATE' and (to_jsonb(old) - '{updated_at,sync_revision}'::text[]) = (v_row - '{updated_at,sync_revision}'::text[]) then return null; end if;
+  v_event := case tg_table_name
+    when 'invoice_docs' then case tg_op when 'INSERT' then 'invoice.created' else 'invoice.updated' end
+    when 'crm_customers' then case tg_op when 'INSERT' then 'customer.created' else 'customer.updated' end
+    when 'payment_receipts' then 'payment.received'
+    when 'orders' then 'order.created' end;
+  insert into filey_private.webhook_outbox (endpoint_id, event, payload)
+  select e.id, v_event, jsonb_build_object('id', gen_random_uuid(), 'event', v_event,
+           'created_at', now(), 'data', filey_private.webhook_data(v_row))
+  from public.webhook_endpoints e
+  where e.org_id = new.org_id::text and e.active and v_event = any(e.events);
+  return null;
+end $$;
+
+drop trigger if exists filey_webhook_event on public.invoice_docs;
+create trigger filey_webhook_event after insert or update on public.invoice_docs
+  for each row execute function public.filey_webhook_event();
+drop trigger if exists filey_webhook_event on public.crm_customers;
+create trigger filey_webhook_event after insert or update on public.crm_customers
+  for each row execute function public.filey_webhook_event();
+drop trigger if exists filey_webhook_event on public.payment_receipts;
+create trigger filey_webhook_event after insert on public.payment_receipts
+  for each row execute function public.filey_webhook_event();
+drop trigger if exists filey_webhook_event on public.orders;
+create trigger filey_webhook_event after insert on public.orders
+  for each row execute function public.filey_webhook_event();
+
+-- "Send test": queues a ping that the next dispatch (within a minute) delivers.
+create or replace function public.filey_webhook_test(p_id bigint) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not exists (select 1 from public.webhook_endpoints where id = p_id and org_id = public.current_org())
+     or not public.filey_is_admin() then
+    raise exception 'Webhook not found or access denied.' using errcode = '42501';
+  end if;
+  insert into filey_private.webhook_outbox (endpoint_id, event, payload)
+  values (p_id, 'ping', jsonb_build_object('id', gen_random_uuid(), 'event', 'ping', 'created_at', now(), 'data', '{}'::jsonb));
+end $$;
+revoke all on function public.filey_webhook_test(bigint) from public, anon;
+grant execute on function public.filey_webhook_test(bigint) to authenticated;
+
+create or replace function filey_private.webhook_dispatch() returns integer
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare r record; v_sent integer := 0;
+begin
+  -- Settle sends that have a response.
+  for r in
+    select o.id, o.endpoint_id, o.attempts, h.status_code, h.error_msg, h.timed_out
+    from filey_private.webhook_outbox o join net._http_response h on h.id = o.request_id
+    where o.sent_at is null
+  loop
+    if r.status_code between 200 and 299 then
+      update filey_private.webhook_outbox set sent_at = now() where id = r.id;
+    else
+      update filey_private.webhook_outbox set request_id = null,
+        next_at = now() + make_interval(mins => least((2 ^ r.attempts)::integer, 360)) where id = r.id;
+    end if;
+    update public.webhook_endpoints set last_status = r.status_code, last_sent_at = now(),
+      last_error = left(coalesce(r.error_msg, case when r.timed_out then 'Timed out' end,
+                                 case when r.status_code not between 200 and 299 then 'HTTP ' || r.status_code end), 300)
+    where id = r.endpoint_id;
+  end loop;
+  -- A response that never arrived counts as a failure.
+  update filey_private.webhook_outbox o set request_id = null, next_at = now()
+  where o.sent_at is null and o.request_id is not null and o.next_at < now()
+    and not exists (select 1 from net._http_response h where h.id = o.request_id);
+  delete from filey_private.webhook_outbox where sent_at is null and request_id is null and attempts >= 8;
+  for r in
+    select o.id, o.event, o.payload, e.url, e.secret
+    from filey_private.webhook_outbox o join public.webhook_endpoints e on e.id = o.endpoint_id
+    where o.sent_at is null and o.request_id is null and o.next_at <= now() and e.active
+    order by o.id limit 200
+    for update of o skip locked
+  loop
+    -- pg_net sends body::text, the same bytes signed here.
+    update filey_private.webhook_outbox set attempts = attempts + 1, next_at = now() + interval '10 minutes',
+      request_id = net.http_post(
+        url := r.url, body := r.payload, timeout_milliseconds := 10000,
+        headers := jsonb_build_object('Content-Type', 'application/json', 'User-Agent', 'Filey-Webhooks/1',
+          'X-Filey-Event', r.event, 'X-Filey-Delivery', r.payload ->> 'id',
+          'X-Filey-Signature', 'sha256=' || encode(extensions.hmac(r.payload::text, r.secret, 'sha256'), 'hex')))
+    where id = r.id;
+    v_sent := v_sent + 1;
+  end loop;
+  delete from filey_private.webhook_outbox where sent_at < now() - interval '7 days';
+  return v_sent;
+end $$;
+revoke all on function filey_private.webhook_dispatch() from public, anon, authenticated;
+
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule('filey-webhook-dispatch', '* * * * *', 'select filey_private.webhook_dispatch()');
+  end if;
+end $$;
+
+notify pgrst, 'reload schema';
+
+-- Source: supabase/2026-11-27-webhook-chat-format.sql
+-- ============================================================================
+--  Webhook chat format (2026-11-27)
+--
+--  An endpoint can now receive a plain sentence in the shape Slack, Microsoft
+--  Teams, Discord or Google Chat expect ("Invoice INV-0042 for Acme LLC is now
+--  paid.") instead of Filey's JSON record. Updates carry the previous status so
+--  the sentence can say what changed. Supersedes the event and dispatch
+--  functions from 2026-11-27-outgoing-webhooks.sql.
+--  Idempotent: safe to re-run.
+-- ============================================================================
+
+alter table public.webhook_endpoints add column if not exists format text not null default 'json';
+alter table public.webhook_endpoints drop constraint if exists webhook_format_known;
+alter table public.webhook_endpoints add constraint webhook_format_known
+  check (format in ('json', 'slack', 'teams', 'discord', 'google_chat'));
+grant insert (format), update (format) on public.webhook_endpoints to authenticated;
+
+create or replace function public.filey_webhook_event() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_event text; v_row jsonb;
+begin
+  -- Workspaces without webhooks pay one index probe, not a row copy.
+  if not exists (select 1 from public.webhook_endpoints e where e.org_id = new.org_id::text and e.active) then
+    return null;
+  end if;
+  v_row := to_jsonb(new);
+  -- Every save bumps both of these, so on their own they are not a change worth posting.
+  if tg_op = 'UPDATE' and (to_jsonb(old) - '{updated_at,sync_revision}'::text[]) = (v_row - '{updated_at,sync_revision}'::text[]) then return null; end if;
+  v_event := case tg_table_name
+    when 'invoice_docs' then case tg_op when 'INSERT' then 'invoice.created' else 'invoice.updated' end
+    when 'crm_customers' then case tg_op when 'INSERT' then 'customer.created' else 'customer.updated' end
+    when 'payment_receipts' then 'payment.received'
+    when 'orders' then 'order.created' end;
+  insert into filey_private.webhook_outbox (endpoint_id, event, payload)
+  select e.id, v_event, jsonb_build_object('id', gen_random_uuid(), 'event', v_event,
+           'created_at', now(), 'data', filey_private.webhook_data(v_row),
+           'previous', case when tg_op = 'UPDATE' then jsonb_build_object('status', to_jsonb(old) ->> 'status') end)
+  from public.webhook_endpoints e
+  where e.org_id = new.org_id::text and e.active and v_event = any(e.events);
+  return null;
+end $$;
+
+-- One sentence per event, written the way a colleague would say it.
+create or replace function filey_private.webhook_text(p_event text, p jsonb) returns text
+language plpgsql immutable set search_path = pg_catalog, pg_temp as $$
+declare
+  d jsonb := coalesce(p -> 'data', '{}'::jsonb);
+  -- Names come from user data: no <...> so they can never become @channel-style mentions.
+  who text := coalesce(nullif(left(btrim(regexp_replace(coalesce(nullif(d ->> 'customer_name', ''),
+    nullif(d ->> 'company', ''), d ->> 'name', ''), '[<>]', '', 'g')), 120), ''), 'a customer');
+  num text := left(regexp_replace(coalesce(d ->> 'number', d ->> 'order_number', ''), '[<>]', '', 'g'), 60);
+  kind text := case d ->> 'doc_type' when 'purchase' then 'bill' when 'credit_note' then 'credit note' else 'invoice' end;
+  doc text;
+  status text := lower(coalesce(d ->> 'status', ''));
+  was text := lower(coalesce(p #>> '{previous,status}', ''));
+  amt text := case when coalesce(d ->> 'amount', d ->> 'total', '') ~ '^-?[0-9]+(\.[0-9]+)?$'
+    then btrim(coalesce(nullif(d ->> 'currency', ''), '') || ' ' ||
+               to_char(coalesce(d ->> 'amount', d ->> 'total')::numeric, 'FM999,999,999,990.00')) end;
+  due text := case when coalesce(d ->> 'due_date', '') ~ '^\d{4}-\d{2}-\d{2}'
+    then to_char(left(d ->> 'due_date', 10)::date, 'FMDD Mon YYYY') end;
+begin
+  doc := btrim(kind || ' ' || num) || case when kind = 'bill' then ' from ' else ' for ' end || who;
+  doc := upper(left(doc, 1)) || substr(doc, 2);
+  return case p_event
+    when 'ping' then 'Hi from Filey! This channel will now get the updates you picked.'
+    when 'invoice.created' then case
+      when status = 'draft' then 'New draft: ' || doc || '.'
+      else doc || ' was issued' || coalesce(', due ' || due, '') || '.' end
+    when 'invoice.updated' then doc || case
+      when status = '' or status = was then ' was edited.'
+      when status = 'paid' then ' is now paid.'
+      when status in ('partial', 'partially_paid', 'partially paid') then ' is partly paid.'
+      when status = 'sent' then ' was sent.'
+      when status = 'overdue' then ' is overdue' || coalesce(' (it was due ' || due || ')', '') || '.'
+      when status in ('cancelled', 'canceled') then ' was cancelled.'
+      when status = 'void' then ' was voided.'
+      when status = 'draft' then ' went back to draft.'
+      else ' is now ' || replace(status, '_', ' ') || '.' end
+    when 'customer.created' then 'New customer: ' || who ||
+      coalesce(' (' || nullif(regexp_replace(d ->> 'email', '[<>]', '', 'g'), '') || ')', '') || '.'
+    when 'customer.updated' then who || '''s details were updated.'
+    when 'payment.received' then 'Payment received: ' || coalesce(amt || ' ', '') || 'from ' || who ||
+      coalesce(' by ' || nullif(replace(lower(d ->> 'payment_method'), '_', ' '), ''), '') ||
+      coalesce(' (receipt ' || nullif(num, '') || ')', '') || '.'
+    when 'order.created' then 'New order ' || coalesce(nullif(num, '') || ' ', '') || 'from ' || who ||
+      coalesce(', ' || amt, '') || '.'
+    else 'Filey update: ' || p_event || '.' end;
+end $$;
+
+-- The request body for an endpoint's format; json keeps Filey's full record.
+create or replace function filey_private.webhook_body(p_format text, p_event text, p jsonb) returns jsonb
+language sql immutable set search_path = pg_catalog, pg_temp as $$
+  select case p_format
+    when 'slack' then jsonb_build_object('text', t)
+    when 'google_chat' then jsonb_build_object('text', t)
+    when 'discord' then jsonb_build_object('content', t, 'allowed_mentions', jsonb_build_object('parse', '[]'::jsonb))
+    when 'teams' then jsonb_build_object('type', 'message', 'attachments', jsonb_build_array(jsonb_build_object(
+      'contentType', 'application/vnd.microsoft.card.adaptive',
+      'content', jsonb_build_object('$schema', 'http://adaptivecards.io/schemas/adaptive-card.json',
+        'type', 'AdaptiveCard', 'version', '1.4',
+        'body', jsonb_build_array(jsonb_build_object('type', 'TextBlock', 'text', t, 'wrap', true))))))
+    else p end
+  from (select filey_private.webhook_text(p_event, p) as t) s
+$$;
+
+create or replace function filey_private.webhook_dispatch() returns integer
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare r record; v_body jsonb; v_sent integer := 0;
+begin
+  -- Settle sends that have a response.
+  for r in
+    select o.id, o.endpoint_id, o.attempts, h.status_code, h.error_msg, h.timed_out
+    from filey_private.webhook_outbox o join net._http_response h on h.id = o.request_id
+    where o.sent_at is null
+  loop
+    if r.status_code between 200 and 299 then
+      update filey_private.webhook_outbox set sent_at = now() where id = r.id;
+    else
+      update filey_private.webhook_outbox set request_id = null,
+        next_at = now() + make_interval(mins => least((2 ^ r.attempts)::integer, 360)) where id = r.id;
+    end if;
+    update public.webhook_endpoints set last_status = r.status_code, last_sent_at = now(),
+      last_error = left(coalesce(r.error_msg, case when r.timed_out then 'Timed out' end,
+                                 case when r.status_code not between 200 and 299 then 'HTTP ' || r.status_code end), 300)
+    where id = r.endpoint_id;
+  end loop;
+  -- A response that never arrived counts as a failure.
+  update filey_private.webhook_outbox o set request_id = null, next_at = now()
+  where o.sent_at is null and o.request_id is not null and o.next_at < now()
+    and not exists (select 1 from net._http_response h where h.id = o.request_id);
+  delete from filey_private.webhook_outbox where sent_at is null and request_id is null and attempts >= 8;
+  for r in
+    select o.id, o.event, o.payload, e.url, e.secret, e.format
+    from filey_private.webhook_outbox o join public.webhook_endpoints e on e.id = o.endpoint_id
+    where o.sent_at is null and o.request_id is null and o.next_at <= now() and e.active
+    order by o.id limit 200
+    for update of o skip locked
+  loop
+    v_body := filey_private.webhook_body(r.format, r.event, r.payload);
+    -- pg_net sends body::text, the same bytes signed here.
+    update filey_private.webhook_outbox set attempts = attempts + 1, next_at = now() + interval '10 minutes',
+      request_id = net.http_post(
+        url := r.url, body := v_body, timeout_milliseconds := 10000,
+        headers := jsonb_build_object('Content-Type', 'application/json', 'User-Agent', 'Filey-Webhooks/1',
+          'X-Filey-Event', r.event, 'X-Filey-Delivery', r.payload ->> 'id',
+          'X-Filey-Signature', 'sha256=' || encode(extensions.hmac(v_body::text, r.secret, 'sha256'), 'hex')))
+    where id = r.id;
+    v_sent := v_sent + 1;
+  end loop;
+  delete from filey_private.webhook_outbox where sent_at < now() - interval '7 days';
+  return v_sent;
+end $$;
+revoke all on function filey_private.webhook_dispatch(), filey_private.webhook_body(text, text, jsonb),
+  filey_private.webhook_text(text, jsonb) from public, anon, authenticated;
+
+notify pgrst, 'reload schema';
 -- END GENERATED FRESH BOOTSTRAP current authority
 
 

@@ -18,7 +18,10 @@ import {
   type Expense,
   type CrmCustomer,
   type ReceiptSummary,
+  type CompanyProfile,
+  getCacheScope,
 } from "../lib/api";
+import GettingStarted, { gettingStartedSteps } from "../components/GettingStarted";
 import { useLiveSync } from "../lib/realtime";
 import { num, aed, chartAmount, cn, fmtDate, todayYmd, plural } from "../lib/format";
 import { downloadCsv } from "../lib/csv";
@@ -84,6 +87,7 @@ export default function ModernOverview() {
   const [customers, setCustomers] = useState<CrmCustomer[]>([]);
   const [receiptList, setReceiptList] = useState<ReceiptSummary[]>([]);
   const [companyName, setCompanyName] = useState("");
+  const [company, setCompany] = useState<CompanyProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [range, setRange] = useState<Range>("7d");
@@ -116,6 +120,7 @@ export default function ModernOverview() {
       setCustomers(cust);
       setReceiptList(reportingReceipts);
       setCompanyName((comp as { name?: string } | null)?.name || "");
+      setCompany(comp as CompanyProfile | null);
     } catch (err: unknown) {
       if (id !== loadId.current) return;
       setError((err as Error)?.message || "Failed to load overview data");
@@ -321,6 +326,13 @@ export default function ModernOverview() {
           <ErrorBanner message={error} />
           <button className="btn-ghost mt-2" onClick={() => void load()}>Retry overview</button>
         </div>
+      )}
+
+      {!loading && !error && (
+        <GettingStarted
+          steps={gettingStartedSteps(company, customers.length, invoices.length)}
+          storageKey={`filey.getting-started:${getCacheScope() ?? "device"}`}
+        />
       )}
 
       {/* ── KPI joined grid ── */}

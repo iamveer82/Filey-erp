@@ -52,6 +52,7 @@ import {
   shareVia,
   type QuickViewData,
 } from "../components/RowActions";
+import DuplicateCustomers from "../components/DuplicateCustomers";
 import { Users } from "lucide-react";
 
 type SortKey = "company" | "trn" | "email" | "phone" | "segment";
@@ -420,6 +421,8 @@ export default function Customers() {
           </table>
         </div>
       </div>
+
+      <DuplicateCustomers customers={rows} onMerged={load} />
 
       <CustomerModal
         defaultCountry={country}

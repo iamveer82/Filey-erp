@@ -16,6 +16,7 @@ import {
   Monitor,
   Wallet,
   Mail,
+  Webhook,
 } from "lucide-react";
 import { PageHeader } from "../../components/ui";
 import CoinMark from "../../components/CoinMark";
@@ -39,6 +40,7 @@ const AiCreditsPanel = lazy(() => import("./AiCreditsPanel"));
 const BackupPanel = lazy(() => import("./BackupPanel"));
 const DataModePanel = lazy(() => import("./DataModePanel"));
 const EmailConnection = lazy(() => import("../../components/EmailConnection"));
+const WebhooksPanel = lazy(() => import("./WebhooksPanel"));
 
 type Section =
   | "company"
@@ -57,6 +59,7 @@ type Section =
   | "devices"
   | "ai"
   | "email"
+  | "webhooks"
   | "license";
 
 const ALL_NAV: { id: Section; label: string; icon: typeof Building2 }[] = [
@@ -67,6 +70,7 @@ const ALL_NAV: { id: Section; label: string; icon: typeof Building2 }[] = [
   { id: "credits", label: "Coin wallet", icon: Wallet },
   { id: "teams", label: "Teams", icon: UsersIcon },
   { id: "apps", label: "Apps & modules", icon: Grid3x3 },
+  { id: "webhooks", label: "Webhooks", icon: Webhook },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "preferences", label: "Preferences", icon: SlidersHorizontal },
   { id: "billing", label: "Billing & subscription", icon: CreditCard },
@@ -79,7 +83,7 @@ const ALL_NAV: { id: Section; label: string; icon: typeof Building2 }[] = [
 
 // Offline edition has no cloud account/org/billing — hide those tabs so the
 // user never lands on a panel of dead/erroring controls.
-const CLOUD_ONLY = new Set<Section>(["teams", "billing", "devices", "security"]);
+const CLOUD_ONLY = new Set<Section>(["teams", "billing", "devices", "security", "webhooks"]);
 const NAV = ALL_NAV.filter((n) => cloudConfigured || !CLOUD_ONLY.has(n.id));
 
 export default function Settings() {
@@ -157,6 +161,7 @@ export default function Settings() {
               { id: "credits", el: <AiCreditsPanel /> },
               { id: "teams", el: <UsersRoles /> },
               { id: "apps", el: <AppsManager /> },
+              { id: "webhooks", el: <WebhooksPanel /> },
               { id: "appearance", el: <AppearancePanel /> },
               { id: "devices", el: <SettingsPanel><PlanDevices /></SettingsPanel> },
               {

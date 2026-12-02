@@ -153,11 +153,11 @@ export function leadsToCsvRows(leads: Lead[]): Record<string, string>[] {
   }));
 }
 
-export interface DuplicateGroup {
+export interface DuplicateGroup<T extends { customer: CrmCustomer } = Lead> {
   /** Why these were grouped: the exact value they share. */
   reason: string;
   key: string;
-  leads: Lead[];
+  leads: T[];
 }
 
 /** Normalised for comparison: case, punctuation and the company suffixes that
@@ -179,10 +179,10 @@ function nameKey(raw: string): string {
  * Reports rather than merges: which of two records is the real one is a
  * judgement call, and a wrong automatic merge loses invoice history.
  */
-export function findDuplicates(leads: Lead[]): DuplicateGroup[] {
-  const groups: DuplicateGroup[] = [];
-  const group = (reason: string, keyOf: (l: Lead) => string) => {
-    const by = new Map<string, Lead[]>();
+export function findDuplicates<T extends { customer: CrmCustomer }>(leads: T[]): DuplicateGroup<T>[] {
+  const groups: DuplicateGroup<T>[] = [];
+  const group = (reason: string, keyOf: (l: T) => string) => {
+    const by = new Map<string, T[]>();
     for (const l of leads) {
       const k = keyOf(l);
       if (!k) continue;
@@ -199,7 +199,7 @@ export function findDuplicates(leads: Lead[]): DuplicateGroup[] {
   // A pair caught by both email and name should be reported once, by the
   // stronger signal — email and TRN are identifiers, a name is a guess.
   const claimed = new Set<number>();
-  const deduped: DuplicateGroup[] = [];
+  const deduped: DuplicateGroup<T>[] = [];
   for (const g of groups) {
     const ids = g.leads.map((l) => l.customer.id);
     if (ids.every((id) => claimed.has(id))) continue;

@@ -33,6 +33,7 @@ const READ_ONLY: Record<string, string> = {
   list_fixed_assets: "list with computed depreciation figures",
   list_app_events: "reads delivered app events",
   list_app_event_types: "reads one app's event catalogue",
+  list_webhooks: "lists webhook destinations; never returns addresses or secrets",
   list_expenses: "list",
   find_customers: "search",
   find_products: "search",

@@ -4,6 +4,10 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 create role authenticator nologin;
+-- Hosted Supabase keeps pgcrypto in its own schema.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+grant usage on schema extensions to anon,authenticated,service_role;
 create schema auth;
 create table auth.users (
   id uuid primary key, email text, email_confirmed_at timestamptz,

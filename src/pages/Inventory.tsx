@@ -18,6 +18,7 @@ import {
   ClipboardList,
   ChevronDown,
   Layers,
+  ArrowLeftRight,
 } from "lucide-react";
 import {
   RowActions,
@@ -58,6 +59,7 @@ import {
   FilterChip,
 } from "../components/ui";
 import { DateField } from "../components/DatePicker";
+import { knownLocations, sameLocation, stockByLocation } from "../lib/stockLocations";
 
 /** Expiring = still in stock and expiry date within 30 days (or already past). */
 function isExpiring(p: Product): boolean {
@@ -209,7 +211,12 @@ export default function Inventory() {
   };
   // Total units that left stock (sales, orders, manual issues) — any negative movement.
   const issuedTotal = (p: Product) =>
-    (issues[String(p.id)] ?? []).reduce((s, m) => s + (m.qty < 0 ? -m.qty : 0), 0);
+    (issues[String(p.id)] ?? []).reduce((s, m) => s + (m.qty < 0 && m.type !== "transfer" ? -m.qty : 0), 0);
+  const locationsOf = (p: Product) => {
+    const held = stockByLocation(p.quantity, issues[String(p.id)] ?? []);
+    if (held.size < 2) return undefined;
+    return [...held].map(([at, n]) => `${at || p.warehouse?.trim() || "Main"} ${num(n)}`).join(" · ");
+  };
   useEffect(() => {
     load();
   }, []);
@@ -753,6 +760,7 @@ export default function Inventory() {
                   },
                   { label: "Barcode", value: quickView.barcode },
                   { label: "Warehouse", value: quickView.warehouse },
+                  { label: "By location", value: locationsOf(quickView) },
                   {
                     label: "Added",
                     value: quickView.created_at
@@ -771,6 +779,7 @@ export default function Inventory() {
       <IssueStockModal
         product={issueFor}
         history={issueFor ? issues[String(issueFor.id)] ?? [] : []}
+        locations={knownLocations(issues)}
         onClose={() => setIssueFor(null)}
         onSaved={load}
         onAdjust={() => { setIssueFor(null); void openStocktake(); }}
@@ -1153,15 +1162,19 @@ function IssueStockModal({
   onClose,
   onSaved,
   onAdjust,
+  locations,
 }: {
   product: Product | null;
   history: StockMovement[];
+  locations: string[];
   onClose: () => void;
   onSaved: () => void;
   onAdjust: () => void;
 }) {
   const { toast } = useUI();
-  const [mode, setMode] = useState<"out" | "in">("out");
+  const [mode, setMode] = useState<"out" | "in" | "move">("out");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [invoice, setInvoice] = useState("");
   const [qty, setQty] = useState(0);
   const [note, setNote] = useState("");
@@ -1172,6 +1185,8 @@ function IssueStockModal({
   useEffect(() => {
     if (!product) return;
     setMode("out");
+    setFrom("");
+    setTo("");
     setInvoice("");
     setQty(0);
     setNote("");
@@ -1191,23 +1206,35 @@ function IssueStockModal({
   if (!product) return null;
 
   const stock = product.quantity;
-  const issuedSoFar = history.reduce((s, m) => s + (m.qty < 0 ? -m.qty : 0), 0);
-  const qtyErr = !Number.isFinite(qty) || qty <= 0 || (mode === "out" && qty > stock);
+  const issuedSoFar = history.reduce((s, m) => s + (m.qty < 0 && m.type !== "transfer" ? -m.qty : 0), 0);
+  const mainName = product.warehouse?.trim() || "Main";
+  const held = stockByLocation(stock, history);
+  const placeName = (at: string) => at || mainName;
+  // Typing the main location's name (or "main") means the main location.
+  const toKey = sameLocation(to, mainName) || sameLocation(to, "main") ? "" : to.trim();
+  const fromHas = held.get(from) ?? 0;
+  const moveErr = mode === "move" && (!to.trim() || sameLocation(placeName(from), placeName(toKey)));
+  const qtyErr = !Number.isFinite(qty) || qty <= 0 || (mode === "out" && qty > stock) || (mode === "move" && qty > fromHas);
   const invErr = mode === "out" && !invoice.trim();
   const after =
     mode === "out" ? stock - qty : stock + qty;
 
   const submit = async () => {
     if (saving) return;
-    if (qtyErr || invErr) return;
+    if (qtyErr || invErr || moveErr) return;
     setSaving(true);
     try {
-      await erp.recordStockEntry(product.id, mode, qty, invoice, note, date);
-      toast.success(
-        mode === "out"
-          ? `Issued ${qty} × ${product.name} to ${invoice.trim()}`
-          : `Received ${qty} × ${product.name}`
-      );
+      if (mode === "move") {
+        await erp.transferStock(product.id, qty, from, toKey, note);
+        toast.success(`Moved ${qty} × ${product.name} to ${placeName(toKey)}`);
+      } else {
+        await erp.recordStockEntry(product.id, mode, qty, invoice, note, date);
+        toast.success(
+          mode === "out"
+            ? `Issued ${qty} × ${product.name} to ${invoice.trim()}`
+            : `Received ${qty} × ${product.name}`
+        );
+      }
       onSaved();
       onClose();
     } catch (e) {
@@ -1217,7 +1244,7 @@ function IssueStockModal({
     }
   };
 
-  const entryLabel = { out: "Stock out", in: "Stock in" }[mode];
+  const entryLabel = { out: "Stock out", in: "Stock in", move: "Move stock" }[mode];
   const typeLabel: Record<string, string> = {
     sale: "Invoice",
     purchase: "Purchase",
@@ -1225,6 +1252,7 @@ function IssueStockModal({
     in: "Stock in",
     out: "Stock out",
     adjust: "Adjustment",
+    transfer: "Transfer",
   };
 
   return (
@@ -1236,6 +1264,7 @@ function IssueStockModal({
           [
             ["out", "Stock out"],
             ["in", "Stock in"],
+            ["move", "Move"],
           ] as const
         ).map(([m, label]) => (
           <button
@@ -1268,6 +1297,48 @@ function IssueStockModal({
         )}
       </div>
 
+      {mode === "move" ? (
+      <>
+      {held.size > 1 && (
+        <p className="mb-3 text-xs text-brand-500">
+          {[...held].map(([at, n]) => `${placeName(at)}: ${n}`).join(" · ")}
+        </p>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Field label="From">
+          <select aria-label="From location" className="input" value={from} onChange={(e) => setFrom(e.target.value)}>
+            {[...held].map(([at, n]) => (
+              <option key={at || "main"} value={at}>{placeName(at)} ({n})</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="To *">
+          <input
+            aria-label="To location"
+            className={cn("input", to.trim() && moveErr && "border-danger")}
+            list="stock-locations"
+            placeholder="Branch, van, store room"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
+          <datalist id="stock-locations">
+            {[mainName, ...locations.filter((l) => !sameLocation(l, mainName))].map((l) => <option key={l} value={l} />)}
+          </datalist>
+        </Field>
+        <Field label="Quantity *">
+          <input
+            type="number"
+            aria-label="Quantity to move"
+            className={cn("input", qty > fromHas && "border-danger")}
+            placeholder="0"
+            value={qty || ""}
+            onChange={(e) => setQty(numInput(e.target.value))}
+          />
+          {qty > fromHas && <p className="mt-1 text-[11px] text-danger">Only {fromHas} at {placeName(from)}.</p>}
+        </Field>
+      </div>
+      </>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {mode === "out" ? (
           <Field label="Invoice / reference *">
@@ -1310,6 +1381,7 @@ function IssueStockModal({
           <DateField value={date} onChange={setDate} clearable={false} />
         </Field>
       </div>
+      )}
       <div className="mt-3">
         <Field label="Note (optional)">
           <input
@@ -1354,11 +1426,13 @@ function IssueStockModal({
         </button>
         <button
           className="btn-primary"
-          disabled={saving || qtyErr || invErr}
+          disabled={saving || qtyErr || invErr || moveErr}
           onClick={submit}
         >
           {saving ? (
             <Loader2 size={15} className="animate-spin" />
+          ) : mode === "move" ? (
+            <ArrowLeftRight size={15} />
           ) : mode === "in" ? (
             <PackagePlus size={15} />
           ) : (

@@ -14,6 +14,7 @@ import { clearEntitlementCache } from "../../lib/license";
 import AvatarPicker, { UserAvatar } from "../../components/AvatarPicker";
 import { useLiveSync } from "../../lib/realtime";
 import TeamConnections, { TeamAccessFields, teamModules } from "./TeamConnections";
+import ApprovalLimits from "./ApprovalLimits";
 
 /* ---------------- Users & Roles (Organization) ---------------- */
 
@@ -499,6 +500,8 @@ export default function UsersRoles() {
           </button>
         )}
       </SettingsSection>
+
+      {loaded && !loadError && !personal && !local && <ApprovalLimits key={currentOrg} />}
 
       <Modal open={!!avatarFor} onClose={() => { if (!busy) setAvatarFor(null); }} title={`Avatar for ${avatarFor?.name || "team member"}`}>
         <fieldset disabled={busy} className="space-y-5">

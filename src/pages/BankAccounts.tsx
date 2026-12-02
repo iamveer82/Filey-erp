@@ -28,7 +28,7 @@ import { assertWorkspaceCurrent, effectiveDataMode } from "../lib/dataMode";
 import { useLiveSync } from "../lib/realtime";
 import { SelectMenu } from "../components/ui-menu";
 import {
-  parseStatementCsv,
+  parseStatement,
   matchStatement,
   type BookTxn,
   type ReconResult,
@@ -407,11 +407,11 @@ function ReconcileModal({ open, onClose }: { open: boolean; onClose: () => void 
     setConfirmed(false);
     setRecorded(new Set());
     try {
-      if (file.size > 16 * 1024 * 1024) throw new Error("Use a bank statement CSV up to 16 MB.");
-      const lines = parseStatementCsv(await file.text());
+      if (file.size > 16 * 1024 * 1024) throw new Error("Use a bank statement file up to 16 MB.");
+      const lines = parseStatement(await file.text());
       if (!lines.length) {
         setErr(
-          "No statement rows found. Expected columns like Date, Description and Amount (or Debit/Credit)."
+          "No statement rows found. Expected an MT940 file, or a CSV with columns like Date, Description and Amount (or Debit/Credit)."
         );
         return;
       }
@@ -487,8 +487,8 @@ function ReconcileModal({ open, onClose }: { open: boolean; onClose: () => void 
     <Modal open={open} onClose={() => { if (!busy) onClose(); }} title="Reconcile bank statement">
       <input
         type="file"
-        accept=".csv,text/csv"
-        aria-label="Bank statement CSV"
+        accept=".csv,.sta,.mt940,.940,.txt,text/csv,text/plain"
+        aria-label="Bank statement file"
         disabled={busy}
         className="input"
         onChange={(e) => {
@@ -497,8 +497,8 @@ function ReconcileModal({ open, onClose }: { open: boolean; onClose: () => void 
         }}
       />
       <p className="text-xs text-brand-500 mt-1.5">
-        Upload a statement CSV (Date, Description, Amount - or Debit/Credit
-        columns). Lines are matched to your cash/bank ledger by amount and date
+        Upload an MT940 statement or a CSV (Date, Description, Amount - or
+        Debit/Credit columns). Lines are matched to your cash/bank ledger by amount and date
         (±4 days).
       </p>
       {busy && (

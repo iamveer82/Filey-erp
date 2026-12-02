@@ -1,4 +1,5 @@
 import { work } from "./api";
+import { sameLocation } from "./stockLocations";
 import { validateToolArgs } from "./agentToolSchema";
 import {
   getAgentLetterContext, listAgentLetters, getAgentLetter, createAgentLetterDraft,
@@ -6116,6 +6117,72 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
+    name: "list_webhooks",
+    description:
+      "List where Filey posts its updates: Slack, Teams, Discord or Google Chat channels and other systems, with the events each one gets and whether the last delivery worked.",
+    parameters: { type: "object", properties: {} },
+    run: async () => {
+      if (isLocalMode()) return { webhooks: [], note: "Webhooks are sent from the cloud. This workspace is in device mode." };
+      const { listWebhooks } = await import("./webhooks");
+      return {
+        webhooks: (await listWebhooks()).map((w) => ({
+          id: w.id, to: (() => { try { return new URL(w.url).hostname; } catch { return "?"; } })(), as: w.format,
+          events: w.events, on: w.active,
+          last_delivery: w.last_status == null ? "none yet" : w.last_status >= 200 && w.last_status < 300 ? "worked" : w.last_error || `HTTP ${w.last_status}`,
+        })),
+      };
+    },
+  },
+  {
+    name: "add_webhook",
+    sensitive: true,
+    description:
+      "Post Filey updates to a chat channel or another system, e.g. when the owner says 'post new payments to our Slack' or 'tell the sales channel in Teams when an invoice is paid'. " +
+      "Needs the channel's incoming-webhook address (https). If the owner has none, explain where to get one: Slack: Apps > Incoming Webhooks > Add to a channel; Teams: the channel's Workflows > 'Post to a channel when a webhook request is received'; Discord: channel settings > Integrations > Webhooks; Google Chat: space > Apps & integrations > Webhooks. " +
+      "Events: invoice.created (new invoices), invoice.updated (sent, paid, overdue, edited), customer.created, customer.updated, payment.received, order.created. " +
+      "The message style is picked from the address (Slack, Teams, Discord, Google Chat, otherwise JSON). Sends a hello message so the owner can see it worked.",
+    parameters: {
+      type: "object",
+      properties: {
+        url: { type: "string", description: "The incoming-webhook address." },
+        events: { type: "array", items: { type: "string" } },
+        format: { type: "string", enum: ["json", "slack", "teams", "discord", "google_chat"], description: "Only when the address does not make it obvious." },
+      },
+      required: ["url", "events"],
+    },
+    run: async (a, signal) => {
+      const assertCurrent = toolExecutionCheck(signal);
+      if (isLocalMode()) return { error: "Webhooks are sent from the cloud. Switch this workspace to cloud mode first." };
+      const { addWebhook, guessFormat, testWebhook } = await import("./webhooks");
+      const url = str(a.url).trim();
+      const events = Array.isArray(a.events) ? a.events.map((e) => str(e).trim()) : [];
+      const format = (str(a.format) || guessFormat(url)) as Parameters<typeof addWebhook>[2];
+      const hook = await (assertCurrent(), addWebhook(url, events, format));
+      await testWebhook(hook.id).catch(() => {});
+      return {
+        ok: true, id: hook.id, as: hook.format, events: hook.events,
+        message: `Connected. A hello message is on its way to ${new URL(url).hostname} (within a minute); from now on it gets ${hook.events.join(", ")}.`,
+      };
+    },
+  },
+  {
+    name: "pause_webhook",
+    sensitive: true,
+    description: "Pause or resume posting to one webhook from list_webhooks. Removing one is done in Settings > Webhooks.",
+    parameters: {
+      type: "object",
+      properties: { id: { type: "number" }, on: { type: "boolean", description: "true resumes, false pauses" } },
+      required: ["id", "on"],
+    },
+    run: async (a, signal) => {
+      const assertCurrent = toolExecutionCheck(signal);
+      if (isLocalMode()) return { error: "Webhooks are sent from the cloud. This workspace is in device mode." };
+      const { setWebhookActive } = await import("./webhooks");
+      await (assertCurrent(), setWebhookActive(numOf(a.id), a.on === true));
+      return { ok: true, message: a.on === true ? "Webhook resumed." : "Webhook paused." };
+    },
+  },
+  {
     name: "turn_off_app_event",
     sensitive: true,
     description: "Turn off a live event from a connected app. Give the app and the event slug.",
@@ -8809,6 +8876,63 @@ export const TOOLS: ToolDef[] = [
       return run.posted.length
         ? { ok: true, ...run, message: `Depreciation of ${run.total} posted for ${run.posted.length} asset(s).` }
         : { ok: true, total: 0, message: "Nothing to post: depreciation is up to date." };
+    },
+  },
+  {
+    name: "move_stock",
+    sensitive: true,
+    description:
+      "Move units of one product between stock locations (warehouse, branch, van, store room). The total on hand does not change. from/to name a location; leave from empty or say \"main\" for the product's main location.",
+    parameters: {
+      type: "object",
+      properties: {
+        product: { type: "string", description: "Name, SKU or id:N" },
+        qty: { type: "number" },
+        from: { type: "string" },
+        to: { type: "string" },
+        note: { type: "string" },
+      },
+      required: ["product", "qty", "to"],
+    },
+    run: async (a, signal) => {
+      const assertCurrent = toolExecutionCheck(signal);
+      const p = await findProduct(a.product);
+      if (!p) return { error: `No product matching "${str(a.product)}". Stock was not moved.` };
+      const place = (v: unknown) => {
+        const s = str(v).trim();
+        return /^main$/i.test(s) || (!!str(p.warehouse) && sameLocation(s, str(p.warehouse))) ? "" : s;
+      };
+      const qty = numOf(a.qty), from = place(a.from), to = place(a.to);
+      await (assertCurrent(), erp.transferStock(Number(p.id), qty, from, to, str(a.note) || undefined));
+      return { ok: true, message: `Moved ${qty} × ${str(p.name)} from ${from || "main"} to ${to || "main"}.` };
+    },
+  },
+  {
+    name: "merge_customers",
+    sensitive: true,
+    description:
+      "Merge a duplicate customer into the one to keep. Invoices, quotes, orders, deals, contacts, notes, advances and links move to the kept customer, its empty details are filled from the duplicate, and the duplicate is deleted. Cannot be undone. Name each by exact saved name or id:N.",
+    parameters: {
+      type: "object",
+      properties: {
+        keep: { type: "string", description: "Customer to keep: exact name or id:N" },
+        duplicate: { type: "string", description: "Customer to merge in and delete: exact name or id:N" },
+      },
+      required: ["keep", "duplicate"],
+    },
+    run: async (a, signal) => {
+      const assertCurrent = toolExecutionCheck(signal);
+      const rows = await crm.customers();
+      const pick = (v: unknown) => {
+        const id = str(v).match(/^id:(\d+)$/i);
+        const hits = id ? rows.filter((c) => c.id === Number(id[1])) : rows.filter((c) => lc(c.name) === lc(v) || lc(c.company) === lc(v));
+        return hits.length === 1 ? hits[0] : hits.length ? `Several customers are called "${str(v)}": ${hits.map((c) => `id:${c.id}`).join(", ")}.` : `No customer named "${str(v)}".`;
+      };
+      const keep = pick(a.keep), drop = pick(a.duplicate);
+      if (typeof keep === "string" || typeof drop === "string")
+        return { error: `${typeof keep === "string" ? keep : ""} ${typeof drop === "string" ? drop : ""}`.trim() + " Nothing was merged." };
+      const result = await (assertCurrent(), crm.mergeCustomers(keep.id, drop.id));
+      return { ok: true, kept: keep.name, removed: drop.name, filled: result.filled, message: `${drop.name} merged into ${keep.name}.` };
     },
   },
   {
