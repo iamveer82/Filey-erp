@@ -91,6 +91,11 @@ def _make_loop_agent():
             max_iterations=10,
         )
 
+    # The scripted tool must be valid whatever this machine has installed: without a web
+    # search backend, later availability filtering dropped web_search and the loop stopped
+    # after three "unknown tool" retries instead of running the four scripted calls.
+    agent.tools = [_tool_definition()]
+    agent.valid_tool_names = {"web_search"}
     agent.client = MagicMock()
     agent._cached_system_prompt = "You are helpful."
     agent._use_prompt_caching = False

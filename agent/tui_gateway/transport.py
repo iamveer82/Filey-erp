@@ -25,6 +25,10 @@ from typing import Any, Callable, Optional, Protocol, runtime_checkable
 _PEER_GONE_ERRNOS = frozenset({
     errno.EPIPE, errno.ECONNRESET, errno.EBADF, errno.ESHUTDOWN,
     getattr(errno, "WSAECONNRESET", -1), getattr(errno, "WSAESHUTDOWN", -1),  # win32 (no-op on POSIX)
+    # Windows reports a write to a pipe whose reader closed as EINVAL, not EPIPE: every Filey app
+    # close crashed the gateway mid-turn with "OSError: [Errno 22] Invalid argument". On POSIX
+    # EINVAL is a real bug, so it only counts as "peer gone" on Windows.
+    errno.EINVAL if os.name == "nt" else -1,
 } - {-1})
 
 logger = logging.getLogger(__name__)

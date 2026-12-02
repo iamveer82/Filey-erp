@@ -81,7 +81,7 @@ fn seed_config(home: &Path) -> Result<(), String> {
         return Ok(());
     }
     let (model, providers) = credits_blocks();
-    let config = format!("{model}{providers}{}{AGENT_BLOCK}{}{TOOLS_BLOCK}", compression_block(false), aux_block(false));
+    let config = format!("{model}{providers}{}{AGENT_BLOCK}{MEMORY_BLOCK}{}{TOOLS_BLOCK}", compression_block(false), aux_block(false));
     std::fs::write(&path, config).map_err(|e| format!("could not write Filey Agent config: {e}"))
 }
 
@@ -125,13 +125,21 @@ fn seed_skills(home: &Path) {
 
 /// Filey titles its own chats, so the engine's per-session title call (one model request
 /// for every new conversation) is skipped; its instant derived title still applies.
-const AUX_BLOCK: &str = "auxiliary:\n  title_generation:\n    model_upgrade_enabled: false\n";
+/// The engine learns (memories, skills) in a background review after a turn. A WhatsApp queue
+/// starts the next message ~150 ms later and that cancelled every review before its first call
+/// (logs 2026-10/11: memory untouched for a month), so reviews wait for a quiet spell instead.
+const AUX_BLOCK: &str = "auxiliary:\n  title_generation:\n    model_upgrade_enabled: false\n  background_review:\n    defer: always\n";
 
 /// Filey AI on Coins gives a request that names no max_tokens 2048 output tokens, and the engine's
 /// chat summary (at least 2000 tokens, a fifth of what it replaces) asks for none: every summary
 /// came back cut off, nothing shrank, and the chat wedged on "grown too long". 8192 is the route's
 /// own ceiling.
-const CREDITS_AUX_BLOCK: &str = "auxiliary:\n  title_generation:\n    model_upgrade_enabled: false\n  compression:\n    extra_body:\n      max_tokens: 8192\n";
+const CREDITS_AUX_BLOCK: &str = "auxiliary:\n  title_generation:\n    model_upgrade_enabled: false\n  background_review:\n    defer: always\n  compression:\n    extra_body:\n      max_tokens: 8192\n";
+
+/// Filey splits chats into short sessions (idle refresh, a fresh one per automation run): only 4
+/// of 39 reached the engine's default memory review every 10 messages. Every 4 reaches 11 of 39.
+/// Appended only when missing: a `memory:` block the person or engine wrote is left alone.
+const MEMORY_BLOCK: &str = "memory:\n  nudge_interval: 4\n";
 
 fn aux_block(own: bool) -> &'static str {
     if own { AUX_BLOCK } else { CREDITS_AUX_BLOCK }
@@ -291,6 +299,9 @@ pub fn filey_agent_model(window: Webview, app: AppHandle, own: Option<OwnModel>)
     if !next.lines().any(|line| line.trim_end() == "agent:") {
         next.push_str(AGENT_BLOCK);
     }
+    if !next.lines().any(|line| line.trim_end() == "memory:") {
+        next.push_str(MEMORY_BLOCK);
+    }
     if next == current {
         return Ok(false);
     }
@@ -346,6 +357,13 @@ mod tests {
         let old = "auxiliary:\n  title_generation:\n    model_upgrade_enabled: false\ntools: {}\n";
         let next = replace_top_level(old, &[("auxiliary", aux_block(false).into())]);
         assert!(next.contains("max_tokens: 8192") && next.contains("tools: {}"));
+    }
+
+    #[test]
+    fn reviews_wait_for_a_quiet_spell_on_every_model() {
+        for own in [false, true] {
+            assert!(aux_block(own).contains("  background_review:\n    defer: always\n"));
+        }
     }
 
     #[test]

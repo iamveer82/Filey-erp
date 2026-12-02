@@ -18,6 +18,9 @@ if (-not (Test-Path -LiteralPath $devCmd)) {
     throw "VsDevCmd.bat is missing at $devCmd"
 }
 
+# VsDevCmd.bat calls vswhere.exe by name; without the Installer folder on PATH it printed
+# "'vswhere.exe' is not recognized" and loaded only part of the environment.
+$env:PATH = "$(Split-Path -Parent $vswhere);$env:PATH"
 $startInfo = New-Object System.Diagnostics.ProcessStartInfo
 $startInfo.FileName = $env:ComSpec
 $startInfo.Arguments = "/d /s /c `"`"$devCmd`" -no_logo -arch=x64 -host_arch=x64 >nul && set`""

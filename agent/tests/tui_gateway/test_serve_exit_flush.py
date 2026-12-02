@@ -110,6 +110,7 @@ def test_sigterm_flushes_populated_session_into_state_db(
     assert any("survive the kill" in str(r.get("content", "")) for r in rows)
     db.close()
 
+@pytest.mark.skipif(os.name == "nt", reason="os.kill(self, SIGINT) is TerminateProcess on Windows: it stopped the whole pytest run")
 def test_ignored_sigint_leaves_terminal_commands_runnable():
     """SIGINT inherited as SIG_IGN (a server started as ``cmd &`` from a non-interactive shell) ends
     nothing, so it must not raise the one-way exit fence: the process lives on and every later

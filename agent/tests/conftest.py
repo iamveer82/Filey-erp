@@ -424,6 +424,32 @@ def _isolate_filey_home(_hermetic_environment):
     return
 
 
+import subprocess as _subprocess
+import threading as _threading
+import types as _types
+
+_REAL_THREAD = _threading.Thread
+
+
+class _SubprocessThreading(_types.ModuleType):
+    """``threading`` as subprocess sees it: everything shared, except a ``Thread`` no test can swap."""
+
+    Thread = _REAL_THREAD
+
+    def __getattr__(self, name):
+        return getattr(_threading, name)
+
+
+@pytest.fixture(autouse=True)
+def _subprocess_keeps_real_threads(monkeypatch):
+    """Tests run work inline by patching ``server.threading.Thread`` — the one shared ``threading``
+    module. On Windows ``subprocess.communicate`` reads pipes on ``threading.Thread(target=...,
+    args=(fh, buffer))``, so any subprocess in such a test (a git probe, a shell) hit the fake and
+    failed with "Popen._readerthread() missing 2 required positional arguments". POSIX reads
+    pipes with selectors, which is why this only failed on Windows."""
+    monkeypatch.setattr(_subprocess, "threading", _SubprocessThreading("threading"))
+
+
 @pytest.fixture(autouse=True)
 def _reset_foreground_exit_fence():
     """A test that drives a hard-exit path raises the one-way foreground-spawn fence; lower it after."""

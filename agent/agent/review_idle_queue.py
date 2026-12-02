@@ -3,7 +3,8 @@
 On the managed llama-server the post-turn review fork monopolizes the GPU the next prompt
 needs and the next live turn cancels it (decode cost paid, learning lost). Reviews bound for
 the managed endpoint are therefore queued and dispatched when the machine is quiet
-(``auxiliary.background_review.defer``: ``auto`` = exactly that case, ``never`` = old behavior;
+(``auxiliary.background_review.defer``: ``auto`` = exactly that case, ``never`` = old behavior,
+``always`` = every automatic review, cloud included;
 explicit /refine never defers). One slot per session, newest snapshot wins (a review replays
 the whole conversation, so coalescing is dedup, not loss); aged-out items (defer_max_age_s,
 default 30 min) dispatch regardless of idleness; in-memory best-effort like the immediate
@@ -29,9 +30,14 @@ _MAX_AGE_DEFAULT_S = 30.0 * 60.0  # dispatch regardless of idleness past this ag
 
 
 def defer_mode(task_cfg: Optional[dict[str, Any]]) -> str:
-    """'auto' (default) or 'never' from auxiliary.background_review.defer."""
+    """'auto' (default), 'never' or 'always' from auxiliary.background_review.defer.
+
+    'always' queues every automatic review, cloud models included: a busy chat (Filey's WhatsApp
+    queue starts the next message ~150 ms after a turn) cancelled every immediate review before
+    its first call, so nothing was ever learned. Off the managed server, ``_managed_server_idle``
+    reads idle, so 'always' waits only for the quiet window."""
     raw = str((task_cfg or {}).get("defer", "auto")).strip().lower()
-    return raw if raw in ("auto", "never") else "auto"
+    return raw if raw in ("auto", "never", "always") else "auto"
 
 
 def defer_max_age_s(task_cfg: Optional[dict[str, Any]]) -> float:

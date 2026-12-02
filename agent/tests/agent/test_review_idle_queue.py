@@ -33,6 +33,7 @@ def test_defer_mode_values():
     assert defer_mode({"defer": "auto"}) == "auto"
     assert defer_mode({"defer": "never"}) == "never"
     assert defer_mode({"defer": "NEVER"}) == "never"
+    assert defer_mode({"defer": "always"}) == "always"
     # Unknown values fall back to auto (the safe, documented default).
     assert defer_mode({"defer": "sometimes"}) == "auto"
     assert defer_mode({"defer": 3}) == "auto"
@@ -220,6 +221,22 @@ def test_wrapper_defer_never_is_old_behavior(monkeypatch):
     spawn([{"role": "user", "content": "hi"}], review_memory=True)
     assert calls["enqueued"] == []
     assert len(calls["spawned"]) == 1
+
+
+def test_wrapper_defer_always_queues_cloud_reviews(monkeypatch):
+    """Filey's busy chats: a cloud review is queued for the quiet window, not cancelled."""
+    spawn, calls = _wrapper_agent(monkeypatch, defer="always", managed=False)
+    spawn([{"role": "user", "content": "hi"}], review_memory=True)
+    assert len(calls["enqueued"]) == 1
+    assert calls["spawned"] == []
+
+
+def test_preempted_cloud_review_requeues_under_always(monkeypatch):
+    requeue, calls = _requeue_agent(monkeypatch, managed=False)
+    requeue(_Run(cancelled=True),
+            {"task_cfg": {"defer": "always"}, "focus": None,
+             "_requeue_attempts": 1})
+    assert len(calls["enqueued"]) == 1
 
 
 def test_wrapper_refine_bypasses_queue(monkeypatch):

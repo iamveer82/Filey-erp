@@ -170,9 +170,11 @@ def _positive_int(value: Any) -> Optional[int]:
 
 
 def _review_should_defer(agent: Any, task_cfg: Optional[dict[str, Any]]) -> bool:
-    """True when an automatic background review targets the managed local runtime under ``defer: auto``."""
+    """True under ``defer: always``, or when an automatic review targets the managed local runtime
+    under ``defer: auto``."""
     from agent.review_idle_queue import defer_mode, review_targets_managed_local
-    return defer_mode(task_cfg) == "auto" and review_targets_managed_local(agent, task_cfg)
+    mode = defer_mode(task_cfg)
+    return mode == "always" or (mode == "auto" and review_targets_managed_local(agent, task_cfg))
 
 
 def _review_queue_key(agent: Any) -> str:

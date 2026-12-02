@@ -2424,7 +2424,13 @@ def test_load_enabled_toolsets_gives_a_local_filey_app_real_terminal_tools(monke
     monkeypatch.delenv("FILEY_TUI_TOOLSETS", raising=False)
     monkeypatch.setenv("FILEY_APP_LOCAL", "1")
 
-    assert server._load_enabled_toolsets("filey") == ["filey-app-session", "terminal", "file"]
+    # The desktop app's own sessions get one toolset: Hermes' local kit (terminal and file tools
+    # included) minus what Filey does itself, plus Filey's tools (toolsets.py).
+    assert server._load_enabled_toolsets("filey") == ["filey-desktop-session"]
+    from toolsets import resolve_toolset
+    tools = set(resolve_toolset("filey-desktop-session"))
+    assert {"terminal", "read_file", "write_file", "patch"} <= tools
+    assert "computer_use" not in tools
 
 
 def test_load_enabled_toolsets_keeps_a_hosted_filey_app_business_only(monkeypatch):
