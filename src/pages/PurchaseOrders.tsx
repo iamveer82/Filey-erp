@@ -1,5 +1,5 @@
 import Step from "../components/DocumentStep";
-import { approvalState, approvePurchaseOrder, poApprovedAt, poValue } from "../lib/approvals";
+import { aboveLimit, approvalState, approvePurchaseOrder, poApprovedAt, type ApprovalState } from "../lib/approvals";
 import { COUNTRY_OPTIONS } from "../lib/taxRegimes";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -984,15 +984,15 @@ function Editor({
     () => docTotals(docItems, form.discount ?? 0, form.tax_rate ?? 0, form.unit_price_formula),
     [docItems, form.discount, form.tax_rate, form.unit_price_formula]
   );
-  const [approval, setApproval] = useState<{ limit: number; admin: boolean; at: string | null }>({ limit: 0, admin: false, at: null });
+  const [approval, setApproval] = useState<Pick<ApprovalState, "currency" | "rates"> & { limit: number; admin: boolean; at: string | null }>({ limit: 0, currency: "AED", rates: {}, admin: false, at: null });
   useEffect(() => {
     let live = true;
     Promise.all([approvalState(), form.id ? poApprovedAt(form.id) : Promise.resolve(null)])
-      .then(([s, at]) => { if (live) setApproval({ limit: s.purchase, admin: s.admin, at }); })
+      .then(([s, at]) => { if (live) setApproval({ limit: s.purchase, currency: s.currency, rates: s.rates, admin: s.admin, at }); })
       .catch(() => {});
     return () => { live = false; };
   }, [form.id]);
-  const needsApproval = approval.limit > 0 && !approval.at && poValue({ total: totals.total, fx_rate: form.fx_rate }) > approval.limit;
+  const needsApproval = !approval.at && aboveLimit(approval, approval.limit, totals.total, form.currency);
   const approve = async () => {
     if (saving || !form.id) return;
     setSaving(true);

@@ -22,6 +22,7 @@ export default function ApprovalLimits() {
     setBusy(true);
     try {
       await setApprovalLimits({ purchase, expense });
+      setState(await approvalState());
       toast.success("Approval limits saved.");
     } catch (e) {
       toast.error(errMsg(e));
@@ -33,13 +34,13 @@ export default function ApprovalLimits() {
   return (
     <SettingsSection
       title="Approval limits"
-      description="Above these amounts (in your base currency) a purchase order needs an owner or admin to approve it before it is sent, and only an owner or admin can record the expense. Leave at 0 for no limit."
+      description={`Above these amounts (in ${state.currency}, your company currency) a purchase order needs an owner or admin to approve it before it is sent, and only an owner or admin can record the expense. Orders and expenses in other currencies are converted at the rates of the day you save. Leave at 0 for no limit.`}
     >
       <fieldset disabled={busy || !state.owner} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Field label="Purchase orders above">
+        <Field label={`Purchase orders above (${state.currency})`}>
           <input type="number" min={0} aria-label="Purchase approval limit" className="input" value={purchase || ""} placeholder="No limit" onChange={(e) => setPurchase(numInput(e.target.value))} />
         </Field>
-        <Field label="Expenses above">
+        <Field label={`Expenses above (${state.currency})`}>
           <input type="number" min={0} aria-label="Expense approval limit" className="input" value={expense || ""} placeholder="No limit" onChange={(e) => setExpense(numInput(e.target.value))} />
         </Field>
       </fieldset>
