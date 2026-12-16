@@ -99,7 +99,7 @@ function FormatNumberInput({
           title={`${min}–${max}${unit}`}
           disabled={disabled}
           value={draft}
-          className="h-full w-full min-w-0 rounded-l-md bg-transparent px-2 text-xs text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-40 [@media(pointer:coarse)]:text-base"
+          className="h-full w-full min-w-0 rounded-s-md bg-transparent px-2 text-xs text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-40 [@media(pointer:coarse)]:text-base"
           onFocus={() => setMessage("")}
           onChange={(event) => {
             if (disabled) return;

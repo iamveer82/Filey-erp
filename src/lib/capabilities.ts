@@ -217,8 +217,8 @@ export const CAPABILITIES: Capability[] = [
   {
     id: "accounting",
     name: "Accounting",
-    description: "Open accounts in the chart of accounts, post journal entries, add fixed assets and post depreciation",
-    tools: ["create_account", "post_journal_entry", "add_fixed_asset", "post_depreciation"],
+    description: "Open accounts in the chart of accounts, post journal entries, add fixed assets, post depreciation and set budgets",
+    tools: ["create_account", "post_journal_entry", "add_fixed_asset", "post_depreciation", "set_budget"],
   },
   {
     id: "banking",

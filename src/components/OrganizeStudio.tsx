@@ -237,7 +237,7 @@ export default function OrganizeStudio({
           </button>
           <span className="text-xs font-medium text-brand-500">
             {focusIdx + 1} / {total}
-            {isDel && <span className="ml-1 text-danger">· Deleted</span>}
+            {isDel && <span className="ms-1 text-danger">· Deleted</span>}
           </span>
         </div>
 
@@ -366,7 +366,7 @@ export default function OrganizeStudio({
                 >
                   <span
                     className={cn(
-                      "absolute left-1 top-1 z-10 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[10px] font-bold",
+                      "absolute start-1 top-1 z-10 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[10px] font-bold",
                       isDel ? "bg-danger text-white" : "bg-neutral-900 text-white"
                     )}
                   >

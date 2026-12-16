@@ -39,6 +39,7 @@ import {
   QuotationSummary,
   QuotationDoc,
   QuotationInput,
+  type QuoteAcceptance,
   QuotationItem,
   CompanyProfile,
   CrmCustomer,
@@ -166,6 +167,7 @@ type Form = Omit<QuotationInput, "items" | "custom_columns" | "doc_type"> & {
   show_bank?: boolean;
   logo?: string;
   unit_price_formula?: { a: string; b: string } | null;
+  acceptance?: QuoteAcceptance | null;
 };
 
 const today = () => todayYmd();
@@ -759,7 +761,7 @@ export default function Quoting() {
     const el = exportRef.current || quoteRef.current;
     try {
       if (el) await downloadElementAsPdf(el, form?.number || "quotation");
-      else window.print();
+      else throw new Error("the preview is not ready yet. Try again in a moment.");
     } catch (error) {
       toast.error(`Could not export quotation: ${errMsg(error)}`);
     }
@@ -1204,6 +1206,17 @@ export default function Quoting() {
             </div>}
           />
 
+          {form.acceptance && (
+            <div role="status" className="no-print mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card px-4 py-3">
+              <img src={form.acceptance.signature} alt={`Signature of ${form.acceptance.name}`} className="h-12 w-36 rounded border border-border bg-white object-contain" />
+              <p className="text-sm text-foreground">
+                {form.status === "accepted" ? "Accepted and signed" : "Signed earlier (before it went back to draft)"} by <strong>{form.acceptance.name}</strong> on {fmtDate(form.acceptance.signed_at.slice(0, 10))}
+                {form.acceptance.ip ? <span className="text-muted-foreground"> · from {form.acceptance.ip}</span> : null}
+                <span className="block text-xs text-muted-foreground">Signed through the shared link. Changing the quotation now changes what they signed.</span>
+              </p>
+            </div>
+          )}
+
           <ResizablePanels
             left={
               <div className="no-print space-y-4">
@@ -1415,7 +1428,7 @@ export default function Quoting() {
                             form.unit_price_formula ? null : { a: "", b: "unit_price" }
                           )
                         }
-                        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                        className={`relative inline-flex h-5 w-9 items-center rounded-full rtl:-scale-x-100 transition-colors ${
                           form.unit_price_formula ? "bg-primary-400" : "bg-brand-200"
                         }`}
                       >
@@ -1456,16 +1469,16 @@ export default function Quoting() {
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[960px] text-sm [&_th]:whitespace-nowrap">
                       <thead>
-                        <tr className="text-left text-xs font-semibold text-brand-500">
-                          <th className="py-2 pr-2 w-6">#</th>
+                        <tr className="text-start text-xs font-semibold text-brand-500">
+                          <th className="py-2 pe-2 w-6">#</th>
                           <th className="py-2 px-2">Description</th>
-                          <th className="py-2 px-2 w-20 text-right">Qty</th>
-                          <th className="py-2 px-2 w-20 text-right">Unit</th>
-                          <th className="py-2 px-2 w-24 text-right">Calc</th>
+                          <th className="py-2 px-2 w-20 text-end">Qty</th>
+                          <th className="py-2 px-2 w-20 text-end">Unit</th>
+                          <th className="py-2 px-2 w-24 text-end">Calc</th>
                           {form.customColumns.map((col, idx) => (
                             <th
                               key={col.key}
-                              className="py-2 px-2 text-right group relative cursor-grab active:cursor-grabbing"
+                              className="py-2 px-2 text-end group relative cursor-grab active:cursor-grabbing"
                               draggable
                               onDragStart={(e) => {
                                 e.dataTransfer.setData("text/plain", col.key);
@@ -1493,7 +1506,7 @@ export default function Quoting() {
                             >
                               <span className="text-[10px]">{col.label}</span>
                               <button
-                                className="ml-1 opacity-0 group-hover:opacity-100 text-brand-400 hover:text-danger inline cursor-pointer transition-colors"
+                                className="ms-1 opacity-0 group-hover:opacity-100 text-brand-400 hover:text-danger inline cursor-pointer transition-colors"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   removeCustomColumn(col.key);
@@ -1505,20 +1518,20 @@ export default function Quoting() {
                               </button>
                             </th>
                           ))}
-                          <th className="py-2 px-2 w-28 text-right">Rate</th>
-                          <th className="py-2 px-2 w-20 text-right">Disc %</th>
-                          <th className="py-2 px-2 w-20 text-right">Tax %</th>
-                          <th className="py-2 px-2 w-28 text-right">Amount</th>
+                          <th className="py-2 px-2 w-28 text-end">Rate</th>
+                          <th className="py-2 px-2 w-20 text-end">Disc %</th>
+                          <th className="py-2 px-2 w-20 text-end">Tax %</th>
+                          <th className="py-2 px-2 w-28 text-end">Amount</th>
                           <th className="w-8" />
                         </tr>
                       </thead>
                       <tbody>
                         {form.items.map((it, i) => (
                           <tr key={i} className="border-t border-brand-100">
-                            <td className="py-2 pr-2 text-brand-500">
+                            <td className="py-2 pe-2 text-brand-500">
                               {i + 1}
                               {it.pageBreakBefore && i > 0 && (
-                                <span className="ml-1 text-[10px] text-primary-700 font-medium">
+                                <span className="ms-1 text-[10px] text-primary-700 font-medium">
                                   ↳ new page
                                 </span>
                               )}
@@ -1534,7 +1547,7 @@ export default function Quoting() {
                             <td className="py-2 px-2">
                               <input aria-label={"Quantity for line " + (i + 1)}
                                 type="number"
-                                className="input text-right !px-2"
+                                className="input text-end !px-2"
                                 value={it.qty || ""}
                                 placeholder="0"
                                 onChange={(e) => {
@@ -1555,7 +1568,7 @@ export default function Quoting() {
                             </td>
                             <td className="py-2 px-2">
                               <input aria-label={"Unit for line " + (i + 1)}
-                                className="input text-right !px-2"
+                                className="input text-end !px-2"
                                 placeholder="pcs"
                                 value={it.unit || ""}
                                 list="unit-suggestions"
@@ -1622,7 +1635,7 @@ export default function Quoting() {
                             {form.customColumns.map((col) => (
                               <td key={col.key} className="py-2 px-2">
                                 <input aria-label={col.label + " for line " + (i + 1)}
-                                  className="input text-right !px-2 !py-1 text-xs"
+                                  className="input text-end !px-2 !py-1 text-xs"
                                   placeholder={col.label}
                                   value={it.custom?.[col.key] || ""}
                                   onChange={(e) => setItemCustom(i, col.key, e.target.value)}
@@ -1632,7 +1645,7 @@ export default function Quoting() {
                             <td className="py-2 px-2">
                               <input aria-label={"Unit price for line " + (i + 1)}
                                 type="number"
-                                className={`input text-right !px-2 ${
+                                className={`input text-end !px-2 ${
                                   form.unit_price_formula?.a && form.unit_price_formula?.b
                                     ? "bg-brand-50/50"
                                     : ""
@@ -1645,7 +1658,7 @@ export default function Quoting() {
                             <td className="py-2 px-2">
                               <input aria-label={"Discount percent for line " + (i + 1)}
                                 type="number"
-                                className="input text-right !px-2"
+                                className="input text-end !px-2"
                                 placeholder="0"
                                 value={it.discount || ""}
                                 onChange={(e) =>
@@ -1656,17 +1669,17 @@ export default function Quoting() {
                             <td className="py-2 px-2">
                               <input aria-label={"Tax percent for line " + (i + 1)}
                                 type="number"
-                                className="input text-right !px-2"
+                                className="input text-end !px-2"
                                 placeholder="0"
                                 value={it.tax || ""}
                                 onChange={(e) => setItem(i, { tax: numInput(e.target.value) })}
                               />
                             </td>
-                            <td className="py-2 px-2 text-right font-medium text-ink">
+                            <td className="py-2 px-2 text-end font-medium text-ink">
                               {it.calcMode === "manual" ? (
                                 <input aria-label={"Line amount for line " + (i + 1)}
                                   type="number"
-                                  className="input text-right !px-2"
+                                  className="input text-end !px-2"
                                   placeholder="0"
                                   value={it.amount || ""}
                                   onChange={(e) => {
@@ -1726,7 +1739,7 @@ export default function Quoting() {
 
                   {form.customColumns.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 mt-2 text-xs text-brand-500">
-                      <span className="mr-1">Custom fields (drag to reorder):</span>
+                      <span className="me-1">Custom fields (drag to reorder):</span>
                       {form.customColumns.map((col, idx) => (
                         <span
                           key={col.key}
@@ -1758,7 +1771,7 @@ export default function Quoting() {
                         >
                           <span className="font-medium text-xs text-ink">{col.label}</span>
                           <button
-                            className="text-brand-400 hover:text-danger ml-0.5 cursor-pointer transition-colors"
+                            className="text-brand-400 hover:text-danger ms-0.5 cursor-pointer transition-colors"
                             onClick={(e) => {
                               e.stopPropagation();
                               removeCustomColumn(col.key);
@@ -2111,7 +2124,7 @@ export default function Quoting() {
                         aria-hidden
                         data-no-i18n
                         dir="ltr"
-                        className="fixed left-[-99999px] top-0 pointer-events-none"
+                        className="fixed start-[-99999px] top-0 pointer-events-none"
                         style={{ width: 794, background: "#fff" }}
                       >
                         {exportPages.map((group, gi) => {
@@ -2230,7 +2243,7 @@ export default function Quoting() {
               <span className="text-xs text-muted-foreground tabular-nums">Page {viewPage} of {viewPageCount}</span>
               <button className="btn-ghost" disabled={viewPage >= viewPageCount} onClick={() => setViewPage(p => Math.min(viewPageCount, p + 1))} aria-label="Next preview page">Next</button>
             </div>}
-              <button className="btn-ghost ml-auto" onClick={downloadPdf}><Download size={15} /> PDF</button>
+              <button className="btn-ghost ms-auto" onClick={downloadPdf}><Download size={15} /> PDF</button>
             </div>
             <FitPreview baseWidth={794} zoom={100} zoomable>
                       <div data-no-i18n dir="ltr" style={{ position: "relative", minHeight: 1027 }}>
@@ -2767,7 +2780,7 @@ function InventoryImportModal({
           <button
             key={p.id}
             onClick={() => onPick(p)}
-            className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-brand-50 dark:hover:bg-white/5 cursor-pointer text-left transition-colors"
+            className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-brand-50 dark:hover:bg-white/5 cursor-pointer text-start transition-colors"
           >
             <div className="min-w-0">
               <p className="text-sm font-medium text-ink truncate">{p.name}</p>

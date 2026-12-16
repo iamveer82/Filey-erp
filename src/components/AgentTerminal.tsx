@@ -279,7 +279,7 @@ export default function AgentTerminal({ active }: { active: boolean }) {
         <span>filey-agent</span>
         <span className="text-white/40">· {state}</span>
         {engine.state === "unavailable" && (
-          <button type="button" className="ml-auto underline-offset-2 hover:underline" onClick={() => void retryFileyAgent()}>
+          <button type="button" className="ms-auto underline-offset-2 hover:underline" onClick={() => void retryFileyAgent()}>
             Retry
           </button>
         )}

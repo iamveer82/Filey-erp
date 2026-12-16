@@ -835,7 +835,7 @@ export default function RecordEditor({
                   .map(({ kind: object, item }) => (
                     <button
                       key={`${object}:${item.id}`}
-                      className="flex w-full items-start gap-3 border-b border-border py-3 text-left hover:bg-hover"
+                      className="flex w-full items-start gap-3 border-b border-border py-3 text-start hover:bg-hover"
                       onClick={() => onOpen(object, item)}
                     >
                       <RecordAvatar kind={object} name={recordName(object, item)} />
@@ -885,7 +885,7 @@ export default function RecordEditor({
                       {items.map((item) => (
                         <button
                           key={item.id}
-                          className="w-full text-left py-3 px-2 hover:bg-hover rounded flex items-center gap-3"
+                          className="w-full text-start py-3 px-2 hover:bg-hover rounded flex items-center gap-3"
                           disabled={busy}
                           onClick={() => onOpen(k, item)}
                         >

@@ -160,7 +160,7 @@ it("keeps approval pending off-route and settles it from the bar's permission se
   expect(screen.getByRole("textbox", { name: "Message Filey AI from this section" })).toHaveValue("");
   fireEvent.click(screen.getByRole("button", { name: "Stop Filey AI task" }));
   expect(fixture.stop).toHaveBeenCalledOnce();
-  fireEvent.click(within(approval).getByRole("button", { name: "Approve" }));
+  fireEvent.click(within(approval).getByRole("button", { name: "Send" }));
   expect(fixture.settled).toEqual([true]);
   expect(screen.queryByRole("region", { name: "Approve action" })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Open AI section" }));

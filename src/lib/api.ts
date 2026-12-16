@@ -5223,8 +5223,11 @@ export interface QuotationSummary {
   shared?: boolean;
   updated_at: string;
 }
+/** Set when the customer accepted and signed through the shared link. */
+export interface QuoteAcceptance { name: string; signature: string; signed_at: string; ip?: string; user_agent?: string; doc_hash?: string }
 export interface QuotationDoc {
   public_shared?: boolean;
+  acceptance?: QuoteAcceptance | null;
   /** Frozen jurisdiction; changing currency never changes tax treatment. */
   tax_country_code?: string;
   id: number;

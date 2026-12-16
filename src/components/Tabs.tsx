@@ -34,7 +34,7 @@ export const TabsTrigger = forwardRef<
       "relative inline-flex min-h-10 items-center justify-center gap-1.5 px-3 py-2 text-center text-sm font-semibold text-brand-500 cursor-pointer transition-colors",
       "hover:text-ink",
       // underline indicator via data-state
-      "data-[state=active]:text-ink data-[state=active]:after:absolute data-[state=active]:after:left-0 data-[state=active]:after:right-0 data-[state=active]:after:bottom-[-1px] data-[state=active]:after:h-0.5 data-[state=active]:after:bg-foreground",
+      "data-[state=active]:text-ink data-[state=active]:after:absolute data-[state=active]:after:start-0 data-[state=active]:after:end-0 data-[state=active]:after:bottom-[-1px] data-[state=active]:after:h-0.5 data-[state=active]:after:bg-foreground",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-t-md",
       className
     )}

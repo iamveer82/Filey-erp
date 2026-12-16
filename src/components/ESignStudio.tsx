@@ -418,7 +418,7 @@ export default function ESignStudio({
               reset();
               setMode(m.id);
             }}
-            className={`flex-1 min-w-[140px] rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+            className={`flex-1 min-w-[140px] rounded-xl border p-3 text-start transition-colors cursor-pointer ${
               mode === m.id
                 ? "border-foreground bg-muted"
                 : "border-border hover:border-foreground/50 bg-card"
@@ -581,7 +581,7 @@ export default function ESignStudio({
                   onChange={(e) => setSignScale(Number(e.target.value))}
                   className="flex-1 h-1 accent-brand-500 cursor-pointer"
                 />
-                <span className="font-mono text-brand-500 w-8 text-right">
+                <span className="font-mono text-brand-500 w-8 text-end">
                   {signScale}%
                 </span>
               </label>

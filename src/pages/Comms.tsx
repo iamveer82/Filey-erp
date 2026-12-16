@@ -121,7 +121,7 @@ export default function Comms() {
                     <p className="mt-0.5 text-[11px] text-danger">{e.error}</p>
                   )}
                 </div>
-                <div className="shrink-0 text-right">
+                <div className="shrink-0 text-end">
                   <Badge tone={e.status === "failed" ? "danger" : "success"}>{e.status}</Badge>
                   <p className="mt-1 text-[11px] text-brand-400">{fmtDate(e.sent_at)}</p>
                 </div>
@@ -152,7 +152,7 @@ export default function Comms() {
                   <p className="mt-0.5 text-[11px] text-brand-400">Outcome: {c.outcome}</p>
                 )}
               </div>
-              <div className="shrink-0 text-right">
+              <div className="shrink-0 text-end">
                 <Badge tone={c.direction === "missed" ? "warn" : "info"}>{c.direction}</Badge>
                 <p className="mt-1 text-[11px] text-brand-400">
                   {fmtDate(c.started_at)}

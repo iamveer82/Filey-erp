@@ -521,11 +521,6 @@ export function currentTier(): Tier {
   return cachedTier ?? "free";
 }
 
-/** Free device documents are unbranded. Hosted Basic retains its plan branding. */
-export function showFreePlanBranding(): boolean {
-  return !isLocalMode() && ENFORCE_LICENSING && currentTier() === "free";
-}
-
 /* ---------------- who may use the cloud ---------------- */
 
 /** All plans include cloud access. Paid workspaces have unlimited invoicing. */

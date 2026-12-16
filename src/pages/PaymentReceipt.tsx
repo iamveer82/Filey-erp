@@ -1228,7 +1228,7 @@ export default function PaymentReceipt() {
                 <Modal open onClose={() => setViewOpen(false)} title={form.number || "Receipt preview"} size="document">
             <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
 
-              <button className="btn-ghost ml-auto" onClick={downloadPdf}><Download size={15} /> Download PDF</button>
+              <button className="btn-ghost ms-auto" onClick={downloadPdf}><Download size={15} /> Download PDF</button>
             </div>
             <FitPreview baseWidth={794} zoom={100} padding={0} zoomable>
                             <div data-no-i18n dir="ltr" style={{ position: "relative", minHeight: 1027 }}>

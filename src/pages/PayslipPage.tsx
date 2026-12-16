@@ -116,7 +116,8 @@ export default function PayslipPage() {
     if (operation.current || payrollError || !validPeriod) return;
     const src = ref.current?.querySelector(".invoice-print") as HTMLElement | null;
     if (!src) {
-      window.print(); // never leave the button doing nothing at all
+      // Never leave the button doing nothing, and never open print for a download.
+      toast.error("The payslip preview is not ready yet. Try again in a moment.");
       return;
     }
     operation.current = true;
@@ -325,7 +326,7 @@ export default function PayslipPage() {
                   )}
                   {company?.trn && <p className="text-xs text-gray-500">{taxRegimeFor(company.currency, company.country_code).trnLabel}: {company.trn}</p>}
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <p className="font-semibold tracking-wide">PAYSLIP</p>
                   <p className="text-xs text-gray-500">{periodLabel}</p>
                 </div>
@@ -340,23 +341,23 @@ export default function PayslipPage() {
                 <tbody>
                   <tr className="border-b border-gray-100">
                     <td className="py-1.5">Basic Salary</td>
-                    <td className="py-1.5 text-right tabular-nums">{aed(basic)}</td>
+                    <td className="py-1.5 text-end tabular-nums">{aed(basic)}</td>
                   </tr>
                   <tr className="border-b border-gray-100">
                     <td className="py-1.5">Allowances</td>
-                    <td className="py-1.5 text-right tabular-nums">{aed(allowances)}</td>
+                    <td className="py-1.5 text-end tabular-nums">{aed(allowances)}</td>
                   </tr>
                   {deductionLines(deductions, split).map(([label, value]) => (
                     <tr key={label} className="border-b border-gray-100">
                       <td className="py-1.5">{label}</td>
-                      <td className="py-1.5 text-right tabular-nums">{aed(-value)}</td>
+                      <td className="py-1.5 text-end tabular-nums">{aed(-value)}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
                   <tr className="font-semibold">
                     <td className="py-2">Net Pay</td>
-                    <td className="py-2 text-right tabular-nums">{aed(net)}</td>
+                    <td className="py-2 text-end tabular-nums">{aed(net)}</td>
                   </tr>
                 </tfoot>
               </table>

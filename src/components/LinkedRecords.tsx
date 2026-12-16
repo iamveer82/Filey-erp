@@ -156,11 +156,11 @@ export default function LinkedRecords({
             <div className="relative min-w-[180px] flex-1">
               <Search
                 size={13}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-400"
+                className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-brand-400"
               />
               <input
                 autoFocus
-                className="input h-9 w-full pl-7"
+                className="input h-9 w-full ps-7"
                 placeholder={`Search ${ENTITY_LABEL[pickType].toLowerCase()}…`}
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}
@@ -177,7 +177,7 @@ export default function LinkedRecords({
               hits.map((h) => (
                 <button
                   key={h.id}
-                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[12.5px] text-ink hover:bg-muted"
+                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-start text-[12.5px] text-ink hover:bg-muted"
                   onClick={() => attach(h.id, h.label)}
                 >
                   <span className="truncate">{h.label}</span>

@@ -265,7 +265,7 @@ export default function WorkServices() {
                     >
                       <dt>
                         {row.label}
-                        <span className="ml-2 text-xs text-muted-foreground">
+                        <span className="ms-2 text-xs text-muted-foreground">
                           {row.year || "No recent data"}
                         </span>
                       </dt>

@@ -199,16 +199,16 @@ export default function BarcodeScanner({
               {/* Scanning overlay */}
               <div className="absolute inset-0 pointer-events-none">
                 <div className="absolute inset-[15%] border-2 border-primary-400/60 rounded-xl">
-                  <div className="absolute top-0 left-0 w-8 h-8 border-t-3 border-l-3 border-primary-400 rounded-tl-xl" />
-                  <div className="absolute top-0 right-0 w-8 h-8 border-t-3 border-r-3 border-primary-400 rounded-tr-xl" />
-                  <div className="absolute bottom-0 left-0 w-8 h-8 border-b-3 border-l-3 border-primary-400 rounded-bl-xl" />
-                  <div className="absolute bottom-0 right-0 w-8 h-8 border-b-3 border-r-3 border-primary-400 rounded-br-xl" />
+                  <div className="absolute top-0 start-0 w-8 h-8 border-t-3 border-s-3 border-primary-400 rounded-tl-xl" />
+                  <div className="absolute top-0 end-0 w-8 h-8 border-t-3 border-e-3 border-primary-400 rounded-tr-xl" />
+                  <div className="absolute bottom-0 start-0 w-8 h-8 border-b-3 border-s-3 border-primary-400 rounded-bl-xl" />
+                  <div className="absolute bottom-0 end-0 w-8 h-8 border-b-3 border-e-3 border-primary-400 rounded-br-xl" />
                 </div>
               </div>
               {/* Scan line animation */}
               {scanning && (
                 <div
-                  className="absolute left-[15%] right-[15%] h-0.5 bg-primary-400 animate-barcode-scan"
+                  className="absolute start-[15%] end-[15%] h-0.5 bg-primary-400 animate-barcode-scan"
                   style={{
                     animation: "barcodeScan 2s ease-in-out infinite",
                     boxShadow: "0 0 8px 2px rgba(255,214,0,0.4)",
@@ -258,7 +258,7 @@ export default function BarcodeScanner({
           )}
           {lastScan && (
             <span className="text-xs text-success font-medium">
-              <ScanLine size={12} className="inline mr-1" />
+              <ScanLine size={12} className="inline me-1" />
               {lastScan}
             </span>
           )}

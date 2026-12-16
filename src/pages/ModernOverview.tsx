@@ -345,9 +345,9 @@ export default function ModernOverview() {
               key={k.label}
               onClick={() => nav(k.to)}
               className={cn(
-                "p-5 text-left border-b lg:border-b-0 border-border hover:bg-hover transition-colors",
-                i < 3 && "lg:border-r",
-                i % 2 === 0 && "sm:border-r lg:border-r"
+                "p-5 text-start border-b lg:border-b-0 border-border hover:bg-hover transition-colors",
+                i < 3 && "lg:border-e",
+                i % 2 === 0 && "sm:border-e lg:border-e"
               )}
             >
               <div className="text-xs text-muted-foreground">{k.label}</div>
@@ -481,7 +481,7 @@ export default function ModernOverview() {
 
       {/* ── Recent invoices + activity ── */}
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-3 border border-border rounded-xl overflow-hidden bg-card">
-        <div className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-border">
+        <div className="lg:col-span-2 border-b lg:border-b-0 lg:border-e border-border">
           <div className="px-5 pt-4 pb-3 flex items-start justify-between">
             <div>
               <div className="text-[14px] font-semibold text-foreground">Recent invoices</div>
@@ -499,10 +499,10 @@ export default function ModernOverview() {
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">
               <thead>
-                <tr className="text-left text-muted-foreground border-b border-border">
+                <tr className="text-start text-muted-foreground border-b border-border">
                   <th className="px-5 py-2.5 font-medium text-[12px] tracking-wide">Invoice</th>
                   <th className="px-5 py-2.5 font-medium text-[12px] tracking-wide">Customer</th>
-                  <th className="px-5 py-2.5 font-medium text-[12px] tracking-wide text-right">Amount</th>
+                  <th className="px-5 py-2.5 font-medium text-[12px] tracking-wide text-end">Amount</th>
                   <th className="px-5 py-2.5 font-medium text-[12px] tracking-wide">Status</th>
                   <th className="px-5 py-2.5 font-medium text-[12px] tracking-wide">Date</th>
                 </tr>
@@ -525,7 +525,7 @@ export default function ModernOverview() {
                   >
                     <td className="px-5 py-3 text-foreground font-medium">{r.number}</td>
                     <td className="px-5 py-3 text-foreground">{r.customer_name || "—"}</td>
-                    <td className="px-5 py-3 text-right text-foreground tabular-nums">{aed(r.total || 0)}</td>
+                    <td className="px-5 py-3 text-end text-foreground tabular-nums">{aed(r.total || 0)}</td>
                     <td className="px-5 py-3">
                       <Badge tone={statusTone(r.status || "draft")}>{r.status}</Badge>
                     </td>

@@ -166,8 +166,8 @@ function BillView({ pharma, india }: { pharma: boolean; india: boolean }) {
       <div className="min-w-0 space-y-4">
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input ref={search} autoFocus aria-label={pharma ? "Find a medicine" : "Find an item"} className="input h-11 pl-9" placeholder={`${pharma ? "Medicine" : "Item"} name, barcode, SKU or batch, then Enter`}
+            <Search size={16} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input ref={search} autoFocus aria-label={pharma ? "Find a medicine" : "Find an item"} className="input h-11 ps-9" placeholder={`${pharma ? "Medicine" : "Item"} name, barcode, SKU or batch, then Enter`}
               value={q} onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && results.length >= 1 && (results.length === 1 || results[0].barcode === q.trim() || results[0].sku === q.trim())) { e.preventDefault(); add(results[0]); } }} />
           </div>
@@ -181,12 +181,12 @@ function BillView({ pharma, india }: { pharma: boolean; india: boolean }) {
               const can = sellable(p, today);
               const blocked = hasBatches(p) && can <= 0;
               return <button key={p.id} type="button" onClick={() => add(p)} disabled={blocked}
-                className="flex w-full items-center justify-between gap-3 border-b border-border px-4 py-3 text-left last:border-0 hover:bg-hover disabled:opacity-50">
+                className="flex w-full items-center justify-between gap-3 border-b border-border px-4 py-3 text-start last:border-0 hover:bg-hover disabled:opacity-50">
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-ink">{p.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">{[p.sku, p.category, next && `Batch ${next.batch.no} · exp ${fmtDate(next.batch.exp)}`].filter(Boolean).join(" · ")}</span>
                 </span>
-                <span className="shrink-0 text-right">
+                <span className="shrink-0 text-end">
                   <span className="block font-semibold tabular-nums text-ink">{m(Number(next?.batch.mrp) || p.unit_price)}</span>
                   <span className={`block text-xs ${blocked ? "text-danger" : "text-muted-foreground"}`}>{blocked ? "Not sellable" : `${can} in stock`}</span>
                 </span>
@@ -201,7 +201,7 @@ function BillView({ pharma, india }: { pharma: boolean; india: boolean }) {
             <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><AlertTriangle size={14} className="text-warning" /> Expiring soon</h2>
             {expiring.length === 0 ? <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Nothing expires in the next 90 days. Products get batches and expiry dates under Inventory → Batches.</p> :
               <div className="overflow-hidden rounded-xl border border-border bg-card">{expiring.slice(0, 12).map(({ product: p, batch: b }) =>
-                <button key={`${p.id}-${b.no}`} type="button" onClick={() => setBatchesFor(p)} className="flex w-full items-center justify-between gap-3 border-b border-border px-4 py-2.5 text-left text-sm last:border-0 hover:bg-hover">
+                <button key={`${p.id}-${b.no}`} type="button" onClick={() => setBatchesFor(p)} className="flex w-full items-center justify-between gap-3 border-b border-border px-4 py-2.5 text-start text-sm last:border-0 hover:bg-hover">
                   <span className="min-w-0 truncate"><span className="font-medium text-ink">{p.name}</span> <span className="text-muted-foreground">· batch {b.no} · {b.left} left</span></span>
                   {b.expired ? <Badge tone="danger">Expired</Badge> : <Badge tone="warn">{b.daysLeft} days</Badge>}
                 </button>)}</div>}
@@ -247,8 +247,8 @@ function BillView({ pharma, india }: { pharma: boolean; india: boolean }) {
                 <button type="button" aria-label={`One less ${l.name}`} className="btn-ghost h-8 w-8 p-0" onClick={() => setLine(i, { qty: Math.max(1, l.qty - 1) })}><Minus size={13} /></button>
                 <input aria-label={`Quantity of ${l.name}`} type="number" min="1" className="input h-8 w-16 text-center" value={l.qty || ""} onChange={(e) => setLine(i, { qty: numInput(e.target.value) })} />
                 <button type="button" aria-label={`One more ${l.name}`} className="btn-ghost h-8 w-8 p-0" onClick={() => { const p = products.find((x) => x.id === l.productId); if (p) add(p); }}><Plus size={13} /></button>
-                <input aria-label={`Price of ${l.name}`} type="number" min="0" step="any" className="input h-8 w-24 text-right" value={l.price || ""} onChange={(e) => setLine(i, { price: numInput(e.target.value) })} />
-                <span className="ml-auto text-sm font-semibold tabular-nums text-ink">{m(l.qty * l.price)}</span>
+                <input aria-label={`Price of ${l.name}`} type="number" min="0" step="any" className="input h-8 w-24 text-end" value={l.price || ""} onChange={(e) => setLine(i, { price: numInput(e.target.value) })} />
+                <span className="ms-auto text-sm font-semibold tabular-nums text-ink">{m(l.qty * l.price)}</span>
               </div>
             </li>)}</ul>}
 
@@ -279,7 +279,7 @@ function BillView({ pharma, india }: { pharma: boolean; india: boolean }) {
         <div className="flex gap-2">
           <button type="button" className="btn-ghost" disabled={!lines.length || busy} onClick={hold} title="Keep this bill aside and start another"><Pause size={14} /> Hold</button>
           <button type="button" className="btn-ghost" disabled={!lines.length || busy} onClick={clear}>Clear</button>
-          <button type="button" className="btn-primary ml-auto" disabled={!lines.length || busy} onClick={() => { void charge(); }}>{busy ? "Saving…" : `Charge ${m(total)}`}</button>
+          <button type="button" className="btn-primary ms-auto" disabled={!lines.length || busy} onClick={() => { void charge(); }}>{busy ? "Saving…" : `Charge ${m(total)}`}</button>
         </div>
         <details className="mt-3 text-xs text-muted-foreground">
           <summary className="cursor-pointer">Receipt printer</summary>
@@ -363,17 +363,17 @@ function SalesHistory({ india }: { india: boolean }) {
       ? <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">No counter sales in this period.</p>
       : <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[640px] text-sm">
-          <thead><tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+          <thead><tr className="border-b border-border text-start text-[11px] uppercase tracking-wide text-muted-foreground">
             <th className="px-3 py-2 font-medium">Receipt</th><th className="px-3 py-2 font-medium">Date</th><th className="px-3 py-2 font-medium">Customer</th>
-            <th className="px-3 py-2 font-medium">Paid by</th><th className="px-3 py-2 text-right font-medium">Total</th><th className="px-3 py-2" />
+            <th className="px-3 py-2 font-medium">Paid by</th><th className="px-3 py-2 text-end font-medium">Total</th><th className="px-3 py-2" />
           </tr></thead>
           <tbody>{rows.map((d) => <tr key={d.id} className="border-b border-border last:border-0">
             <td className="px-3 py-2 font-medium text-ink">{d.number}</td>
             <td className="px-3 py-2">{fmtDate(d.issue_date)}</td>
             <td className="px-3 py-2">{d.customer_name}</td>
             <td className="px-3 py-2">{[...new Set((paysBy.get(d.id) ?? []).map((p) => methodLabel(p.method)))].join(", ") || "—"}</td>
-            <td className="px-3 py-2 text-right tabular-nums font-semibold text-ink">{m(Number(d.total) || 0)}</td>
-            <td className="px-3 py-2 text-right whitespace-nowrap">
+            <td className="px-3 py-2 text-end tabular-nums font-semibold text-ink">{m(Number(d.total) || 0)}</td>
+            <td className="px-3 py-2 text-end whitespace-nowrap">
               <button type="button" className="btn-ghost h-8 text-xs" aria-label={`Print ${d.number}`} onClick={() => { void printSavedReceipt(d.id).catch((e) => toast.error(errMsg(e))); }}><Printer size={13} /> Print</button>
               <Link className="btn-ghost h-8 text-xs" to={`/invoicing?open=${d.id}`}>Open</Link>
             </td>

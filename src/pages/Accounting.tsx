@@ -31,6 +31,7 @@ import {
 } from "../components/RowActions";
 import { downloadCsv } from "../lib/csv";
 import FixedAssetsPanel from "../components/FixedAssetsPanel";
+import BudgetsPanel from "../components/BudgetsPanel";
 
 const ACCOUNT_TYPES = ["asset", "liability", "equity", "revenue", "expense"];
 
@@ -41,7 +42,7 @@ export default function Accounting() {
   const [acctOpen, setAcctOpen] = useState(false);
   const [jOpen, setJOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
-  const [tab, setTab] = useState<"journal" | "accounts" | "assets">("journal");
+  const [tab, setTab] = useState<"journal" | "accounts" | "assets" | "budgets">("journal");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
@@ -234,7 +235,7 @@ export default function Accounting() {
         subtitle="Chart of accounts, journal entries & financial position"
         action={
           <div className="flex flex-wrap gap-2">
-            {tab !== "assets" && <button
+            {tab !== "assets" && tab !== "budgets" && <button
               className="btn-ghost"
               aria-label="Export CSV"
               title="Export the current view to CSV"
@@ -311,7 +312,7 @@ export default function Accounting() {
       </div>
 
       <div className="flex gap-2 mb-4">
-        {(["journal", "accounts", "assets"] as const).map((t) => (
+        {(["journal", "accounts", "assets", "budgets"] as const).map((t) => (
           <button
             key={t}
             onClick={() => {
@@ -321,12 +322,12 @@ export default function Accounting() {
             aria-pressed={tab === t}
             className={`chip ${tab === t ? "chip-active" : ""} capitalize`}
           >
-            {t === "journal" ? "Journal" : t === "accounts" ? "Chart of Accounts" : "Fixed assets"}
+            {t === "journal" ? "Journal" : t === "accounts" ? "Chart of Accounts" : t === "assets" ? "Fixed assets" : "Budgets"}
           </button>
         ))}
       </div>
 
-      {tab !== "assets" && <div className="mb-4 flex flex-wrap items-center gap-3">
+      {tab !== "assets" && tab !== "budgets" && <div className="mb-4 flex flex-wrap items-center gap-3">
         <SearchInput
           value={search}
           onChange={setSearch}
@@ -390,6 +391,8 @@ export default function Accounting() {
 
       {tab === "assets" ? (
         <FixedAssetsPanel onPosted={load} />
+      ) : tab === "budgets" ? (
+        <BudgetsPanel />
       ) : tab === "journal" ? (
         <DataTable<Txn>
           rowKey={(row) => row.id}

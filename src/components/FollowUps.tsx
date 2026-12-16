@@ -200,7 +200,7 @@ export default function FollowUps({
           {f.customer_name ? `${f.customer_name} · ` : ""}
           {relDue(f.due_date)}
           {f.repeat && f.repeat !== "none" && (
-            <span className="ml-1 inline-flex items-center gap-0.5">
+            <span className="ms-1 inline-flex items-center gap-0.5">
               <Repeat size={10} /> {f.repeat}
             </span>
           )}

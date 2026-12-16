@@ -196,10 +196,10 @@ export default function Team() {
                     <div className="relative mb-2">
                       <Search
                         size={15}
-                        className="pointer-events-none absolute left-3 top-3 text-muted-foreground"
+                        className="pointer-events-none absolute start-3 top-3 text-muted-foreground"
                       />
                       <input
-                        className="input !pl-9"
+                        className="input !ps-9"
                         aria-label="Find a teammate"
                         placeholder="Find a teammate"
                         value={search}
@@ -224,7 +224,7 @@ export default function Team() {
                               onClick={() => setParams({ person: p.user_id })}
                               aria-current={recipient === p.user_id ? "page" : undefined}
                               className={cn(
-                                "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors",
+                                "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition-colors",
                                 recipient === p.user_id
                                   ? "bg-muted"
                                   : "hover:bg-muted"
@@ -337,7 +337,7 @@ export default function Team() {
                         onClick={() => setActive(c.name)}
                         aria-current={c.name === active ? "page" : undefined}
                         className={cn(
-                          "flex min-h-10 w-full items-center gap-2 rounded-full px-3 py-2 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          "flex min-h-10 w-full items-center gap-2 rounded-full px-3 py-2 text-start text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           c.name === active
                             ? "bg-muted font-medium text-foreground"
                             : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -347,7 +347,7 @@ export default function Team() {
                         <span className="truncate">{c.name}</span>
                         {!!unread[c.name] && (
                           <span
-                            className="ml-auto rounded-full bg-foreground px-1.5 text-[11px] text-background"
+                            className="ms-auto rounded-full bg-foreground px-1.5 text-[11px] text-background"
                             aria-label={`${unread[c.name]} unread messages`}
                           >
                             {unread[c.name] > 99 ? "99+" : unread[c.name]}

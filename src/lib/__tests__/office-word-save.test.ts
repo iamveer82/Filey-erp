@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 // chosen name, replacing that name's earlier Word copy (local and cloud alike).
 const state = vi.hoisted(() => ({ saved: [] as { name: string; tool?: string }[], deleted: [] as string[], written: [] as string[] }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: async () => "C:\\Docs\\Plan.docx" }));
-vi.mock("../localPaths", () => ({ writeDocFile: async (dir: string, name: string) => { state.written.push(`${dir}|${name}`); return `${dir}\\${name}`; } }));
+vi.mock("../localPaths", async (original) => ({ ...(await original<typeof import("../localPaths")>()), writeDocFile: async (dir: string, name: string) => { state.written.push(`${dir}|${name}`); return `${dir}\\${name}`; } }));
 vi.mock("../realtime", () => ({ notifyDataChanged: vi.fn() }));
 vi.mock("../files", () => ({
   canSaveFiles: async () => true,

@@ -632,7 +632,7 @@ export default function Work() {
             sortValue: (r) => r.title,
             render: (r) => (
               <button
-                className="text-left font-medium hover:underline break-words"
+                className="text-start font-medium hover:underline break-words"
                 onClick={() => edit(r)}
               >
                 {r.title}

@@ -19,7 +19,7 @@ function SelectValue({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Value>) {
-  return <SelectPrimitive.Value data-slot="select-value" className={cn("min-w-0 flex-1 truncate text-left", className)} {...props} />
+  return <SelectPrimitive.Value data-slot="select-value" className={cn("min-w-0 flex-1 truncate text-start", className)} {...props} />
 }
 
 function SelectTrigger({
@@ -107,14 +107,14 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex min-h-9 w-full cursor-default select-none items-center gap-2 rounded-md py-2 pr-8 pl-3 text-[13px] outline-none focus:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [@media(pointer:coarse)]:min-h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "relative flex min-h-9 w-full cursor-default select-none items-center gap-2 rounded-md py-2 pe-8 ps-3 text-[13px] outline-none focus:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-40 [@media(pointer:coarse)]:min-h-11 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className
       )}
       {...props}
     >
       <span
         data-slot="select-item-indicator"
-        className="absolute right-2 flex size-3.5 items-center justify-center"
+        className="absolute end-2 flex size-3.5 items-center justify-center"
       >
         <SelectPrimitive.ItemIndicator>
           <CheckIcon className="size-3.5 text-foreground" />

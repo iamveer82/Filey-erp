@@ -104,7 +104,7 @@ export default function AppsManager() {
           <AppIcon name="pharmacy" className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-foreground">Pharma mode</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-muted-foreground">
+            <ul className="mt-1 list-disc space-y-0.5 ps-4 text-xs leading-relaxed text-muted-foreground">
               <li>The Counter becomes the Pharmacy counter, with patient and doctor details for prescription medicines</li>
               <li>Filey AI gets its pharmacy tools: find medicines, receive batches, expiry report, write off expired stock</li>
               <li>Everyone already has the Counter, barcodes, batches with expiry, expiring-soon alerts and receipts; Pharma mode adds only the pharmacy parts</li>
@@ -140,7 +140,7 @@ export default function AppsManager() {
                   <p className="text-sm font-medium text-foreground">
                     {module.label}
                     {module.core && (
-                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      <span className="ms-2 text-xs font-normal text-muted-foreground">
                         Always on
                       </span>
                     )}

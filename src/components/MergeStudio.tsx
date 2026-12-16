@@ -167,7 +167,7 @@ export default function MergeStudio({
                 : "border-brand-200"
             }`}
           >
-            <span className="absolute left-1.5 top-1.5 z-10 grid h-5 w-5 place-items-center rounded-full bg-neutral-900 text-[11px] font-medium text-white">
+            <span className="absolute start-1.5 top-1.5 z-10 grid h-5 w-5 place-items-center rounded-full bg-neutral-900 text-[11px] font-medium text-white">
               {i + 1}
             </span>
             <button
@@ -175,7 +175,7 @@ export default function MergeStudio({
               onClick={() => onFilesChange(items.filter(x => x.id !== it.id).map(x => x.file))}
               disabled={busy || loading}
               title="Remove"
-              className="absolute right-1.5 top-1.5 z-10 grid h-10 w-10 place-items-center rounded-full bg-danger text-white"
+              className="absolute end-1.5 top-1.5 z-10 grid h-10 w-10 place-items-center rounded-full bg-danger text-white"
             >
               <X size={11} />
             </button>

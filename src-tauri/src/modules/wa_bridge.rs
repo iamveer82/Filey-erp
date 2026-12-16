@@ -376,9 +376,15 @@ pub async fn wa_bridge_reply(window: Webview, id: String, text: String, session_
 /// Send a proactive WhatsApp message to a specific JID (owner notifications —
 /// daily summary, low-stock and overdue alerts).
 #[tauri::command]
-pub async fn wa_bridge_send(window: Webview, to: String, text: String, session_id: String) -> Result<String, String> {
+pub async fn wa_bridge_send(window: Webview, to: String, text: String, poll: Option<String>, session_id: String) -> Result<String, String> {
     super::computer_use::check_window(&window)?;
-    send_command(serde_json::json!({ "type": "send", "to": to, "text": text }), session_id).await
+    // `poll` sends a Yes/No poll with that question instead of the text (owner approvals).
+    let mut command = serde_json::json!({ "type": "send", "to": to, "text": text });
+    if let Some(question) = poll.filter(|q| !q.trim().is_empty()) {
+        if question.chars().count() > 255 { return Err("A WhatsApp poll question is at most 255 characters.".into()); }
+        command["poll"] = serde_json::Value::String(question);
+    }
+    send_command(command, session_id).await
 }
 
 /// Native boundary for generated agent files and saved invoice PDFs.

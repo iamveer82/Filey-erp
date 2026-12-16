@@ -83,7 +83,7 @@ export function Toggle({
       className="group relative grid h-10 w-11 shrink-0 cursor-pointer place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span
-        className={`relative block h-6 w-10 rounded-full transition-colors ${on ? "bg-primary-400" : "bg-border"}`}
+        className={`relative block h-6 w-10 rounded-full rtl:-scale-x-100 transition-colors ${on ? "bg-primary-400" : "bg-border"}`}
       >
         <span
           className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm motion-safe:transition-transform ${on ? "translate-x-4" : "translate-x-0"}`}

@@ -226,6 +226,18 @@ export async function sendWa(to: string, text: string, expectedSessionId?: strin
   return await invoke<string>("wa_bridge_send", { to, text, sessionId });
 }
 
+/** Ask the owner Yes or No as a WhatsApp poll. Their vote comes back as a "yes" or "no"
+ *  message, and only on the latest poll, within 15 minutes. */
+export async function sendWaPoll(to: string, question: string, expectedSessionId?: string): Promise<string> {
+  if (!hasDesktop) throw new Error("The WhatsApp bridge runs in the desktop app only.");
+  const account = boundAccount();
+  const scope = agentStorageScope();
+  const sessionId = await connectedSession(expectedSessionId);
+  await requireModuleAccess("integrations");
+  if (account !== boundAccount() || scope !== agentStorageScope()) throw new Error("Workspace changed before sending WhatsApp.");
+  return await invoke<string>("wa_bridge_send", { to, text: "", poll: question, sessionId });
+}
+
 /** Send a file (PDF, photo, document) to a JID. The desktop sidecar reads it
  *  off disk and uploads it — images go as photos, everything else as
  *  documents. Throws when the bridge is down or the file is missing. */

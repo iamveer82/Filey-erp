@@ -520,7 +520,7 @@ export default function AgentMediaPanel({
               <button
                 key={job.id}
                 type="button"
-                className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-hover"
+                className="flex w-full items-center gap-3 rounded-lg px-2 py-3 text-start hover:bg-hover"
                 onClick={() => onDraft(job)}
               >
                 {job.kind === "image" ? (

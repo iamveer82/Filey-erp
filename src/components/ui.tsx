@@ -125,7 +125,7 @@ export function Switch({
     >
       <span
         aria-hidden="true"
-        className={cn("pointer-events-none relative flex h-6 w-11 items-center rounded-full transition-colors", checked ? "bg-foreground" : "bg-border")}
+        className={cn("pointer-events-none relative flex h-6 w-11 items-center rounded-full rtl:-scale-x-100 transition-colors", checked ? "bg-foreground" : "bg-border")}
       ><span className={cn("block h-5 w-5 rounded-full shadow transition-transform", checked ? "bg-background translate-x-5" : "bg-foreground translate-x-0.5")} /></span>
     </button>
   );
@@ -562,7 +562,7 @@ export function DataTable<T>({
       </>}</div>;
     if (c.editable) return <button type="button" title="Edit value"
       disabled={editSaving || running}
-      className="-mx-1 block w-full cursor-text rounded px-1 text-left hover:bg-hover"
+      className="-mx-1 block w-full cursor-text rounded px-1 text-start hover:bg-hover"
       onClick={e => { e.stopPropagation(); if (savingRef.current) return; const originalValue = c.editable!.value(row); setEditVal(originalValue); setActionError(""); setEditing({ row: k, col: c.key, record: row, originalValue }); }}
     >{content}</button>;
     return content;
@@ -595,7 +595,7 @@ export function DataTable<T>({
           <button
             type="button"
             onClick={() => setSel(new Set())}
-            className="ml-auto text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+            className="ms-auto text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
           >
             Clear
           </button>
@@ -613,7 +613,7 @@ export function DataTable<T>({
               <input type="checkbox" aria-label="Select all" checked={allChecked} disabled={running}
                 ref={input => { if (input) input.indeterminate = selectedRows.length > 0 && !allChecked; }} onChange={toggleAll} /> Select all
             </label>}
-            {columns.some(c => c.sortValue) && <SelectMenu ariaLabel="Sort records" size="sm" className="ml-auto max-w-52"
+            {columns.some(c => c.sortValue) && <SelectMenu ariaLabel="Sort records" size="sm" className="ms-auto max-w-52"
               value={sort ? JSON.stringify(sort) : ""}
               options={[{ value: "", label: "Default order" }, ...columns.filter(c => c.sortValue).flatMap(c => [
                 { value: JSON.stringify({ key: c.key, dir: 1 }), label: `${c.label} ↑` },
@@ -910,7 +910,7 @@ export function FormField({
     <div ref={fieldRef} className={cn("flex min-w-0 flex-col", className)}>
       <label ref={labelRef} className="label" htmlFor={htmlFor}>
         {label}
-        {required && <span aria-hidden="true" className="text-danger ml-0.5">*</span>}
+        {required && <span aria-hidden="true" className="text-danger ms-0.5">*</span>}
       </label>
       {children}
       {error ? (
@@ -1170,7 +1170,7 @@ export function ToggleTile({
           aria-pressed={active}
           onClick={onToggle}
           className={cn(
-            "h-5 w-9 shrink-0 rounded-full transition-colors cursor-pointer",
+            "h-5 w-9 shrink-0 rounded-full rtl:-scale-x-100 transition-colors cursor-pointer",
             active ? "bg-foreground" : "bg-border"
           )}
         >
@@ -1205,7 +1205,7 @@ export function SearchInput({
     <div className={cn("relative", className)}>
       <Search
         size={14}
-        className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+        className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
       />
       <input
         ref={inputRef}
@@ -1214,7 +1214,7 @@ export function SearchInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="input pl-9 pr-11"
+        className="input ps-9 pe-11"
         onKeyDown={event => {
           if (event.key === "Escape" && value) {
             event.preventDefault();
@@ -1227,7 +1227,7 @@ export function SearchInput({
         <button
           type="button"
           onClick={() => { onChange(""); inputRef.current?.focus(); }}
-          className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center h-10 w-10 rounded-full text-muted-foreground hover:bg-hover hover:text-foreground transition-colors cursor-pointer [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+          className="absolute end-0 top-1/2 -translate-y-1/2 grid place-items-center h-10 w-10 rounded-full text-muted-foreground hover:bg-hover hover:text-foreground transition-colors cursor-pointer [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
           aria-label="Clear"
         >
           <X size={11} />

@@ -112,7 +112,7 @@ export default function Purchase() {
       {/* Category breakdown + expense table */}
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-3 border border-border rounded-xl overflow-hidden bg-card">
         {/* Category breakdown */}
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
+        <div className="p-5 border-b lg:border-b-0 lg:border-e border-border">
           <div className="text-[14px] font-semibold text-foreground">By category</div>
           <div className="text-[12.5px] text-muted-foreground mt-0.5">
             Top spend categories
@@ -152,11 +152,11 @@ export default function Purchase() {
           <div className="overflow-x-auto overflow-y-auto">
             <table className="w-full text-[13px]">
               <thead className="sticky top-0 bg-card">
-                <tr className="text-left text-muted-foreground border-b border-border">
+                <tr className="text-start text-muted-foreground border-b border-border">
                   <th className="px-5 py-2.5 font-medium text-[12px]">Date</th>
                   <th className="px-5 py-2.5 font-medium text-[12px]">Category</th>
                   <th className="px-5 py-2.5 font-medium text-[12px]">Description</th>
-                  <th className="px-5 py-2.5 font-medium text-[12px] text-right">Amount</th>
+                  <th className="px-5 py-2.5 font-medium text-[12px] text-end">Amount</th>
                   <th className="px-5 py-2.5 font-medium text-[12px]"></th>
                 </tr>
               </thead>
@@ -188,9 +188,9 @@ export default function Purchase() {
                     </td>
                     <td className="px-5 py-3 text-muted-foreground truncate max-w-[200px]">
                       <Link className="font-medium text-foreground hover:underline" to={`/purchase/${e.id}`}>{e.details?.vendor || e.description || e.category}</Link>
-                      {e.details?.receipt && <Paperclip size={13} className="ml-2 inline" aria-label="Receipt attached" />}
+                      {e.details?.receipt && <Paperclip size={13} className="ms-2 inline" aria-label="Receipt attached" />}
                     </td>
-                    <td className="px-5 py-3 text-right text-foreground tabular-nums font-medium">
+                    <td className="px-5 py-3 text-end text-foreground tabular-nums font-medium">
                       {aed(Number(e.amount) || 0)}
                     </td>
                     <td className="px-5 py-3">

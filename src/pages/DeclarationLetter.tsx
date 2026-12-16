@@ -790,7 +790,7 @@ function DeclarationEditor({
         }
         right={
           <Card className="!p-4">
-            <div className="no-print mb-4 pr-12">
+            <div className="no-print mb-4 pe-12">
               <h2 className="text-sm font-semibold text-foreground">Live preview</h2>
               <p className="mt-1 text-xs text-muted-foreground">A4 portrait · 210 × 297 mm</p>
             </div>
@@ -842,7 +842,7 @@ function DeclarationEditor({
                       {letterName(form)}
                     </h1>
 
-                    <p className="text-right text-sm font-bold mb-6">
+                    <p className="text-end text-sm font-bold mb-6">
                       {fmtLongDate(form.date)}
                     </p>
 
@@ -917,7 +917,7 @@ function RecipientFillMenu({
         onClick={() => setOpen((v) => !v)}
         className="btn-ghost text-xs"
       >
-        <span className="min-w-0 flex-1 truncate text-left">
+        <span className="min-w-0 flex-1 truncate text-start">
           Choose saved recipient
         </span>
         <ChevronDown size={13} className="shrink-0 text-muted-foreground" />

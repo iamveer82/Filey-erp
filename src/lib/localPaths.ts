@@ -51,12 +51,28 @@ export async function saveBytes(
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     return filename;
   }
-  const dest = await saveDialog({ defaultPath: filename });
+  const picked = await pickSavePath(filename);
+  return picked ? writeDocFile(picked.dir, picked.name, bytes) : null;
+}
+
+/** Native Save dialog for a file. Null means the user cancelled. It keeps the
+ *  file type: without one, Windows (extensions hidden, its default) returns
+ *  the name without its ending, so a PO PDF landed on the Desktop as a
+ *  typeless file. */
+export async function pickSavePath(filename: string): Promise<{ dir: string; name: string } | null> {
+  // Numbers like INV/2026/001 would read as folders in the dialog.
+  const suggested = filename.replace(/[\\/:*?"<>|]+/g, "-");
+  const ext = /\.([a-z0-9]{1,5})$/i.exec(suggested)?.[1] ?? "";
+  const dest = await saveDialog({
+    defaultPath: suggested,
+    ...(ext ? { filters: [{ name: `${ext.toUpperCase()} file`, extensions: [ext] }] } : {}),
+  });
   if (!dest) return null;
   const sep = Math.max(dest.lastIndexOf("/"), dest.lastIndexOf("\\"));
   const dir = sep >= 0 ? dest.slice(0, sep) : ".";
-  const name = sep >= 0 ? dest.slice(sep + 1) : dest;
-  return writeDocFile(dir, name, bytes);
+  let name = sep >= 0 ? dest.slice(sep + 1) : dest;
+  if (ext && !name.toLowerCase().endsWith(`.${ext.toLowerCase()}`)) name += `.${ext}`;
+  return { dir, name };
 }
 
 export const openFolder = (path: string) => openPath(path);

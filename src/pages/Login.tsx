@@ -404,18 +404,18 @@ export default function Login() {
                   {channel === "email" ? (
                     <Mail
                       size={16}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-400"
+                      className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-brand-400"
                     />
                   ) : (
                     <Phone
                       size={16}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-400"
+                      className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-brand-400"
                     />
                   )}
                   <input
                     id="identifier"
                     name="identifier"
-                    className="input h-11 pl-10"
+                    className="input h-11 ps-10"
                     type={channel === "email" ? "email" : "tel"}
                     inputMode={channel === "email" ? "email" : "tel"}
                     autoComplete={channel === "email" ? "email" : "tel"}
@@ -444,12 +444,12 @@ export default function Login() {
                   <div className="relative">
                     <Lock
                       size={16}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-400"
+                      className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-brand-400"
                     />
                     <input
                       id="password"
                       name="password"
-                      className="input h-11 pl-10 pr-10"
+                      className="input h-11 ps-10 pe-10"
                       type={showPw ? "text" : "password"}
                       autoComplete={
                         mode === "signup" ? "new-password" : "current-password"
@@ -465,7 +465,7 @@ export default function Login() {
                       type="button"
                       aria-label={showPw ? "Hide password" : "Show password"}
                       onClick={() => setShowPw((s) => !s)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                      className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                     >
                       {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -511,12 +511,12 @@ export default function Login() {
                   <div className="relative">
                     <Lock
                       size={16}
-                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-400"
+                      className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-brand-400"
                     />
                     <input
                       id="confirm"
                       name="confirm"
-                      className="input h-11 pl-10 pr-10"
+                      className="input h-11 ps-10 pe-10"
                       type={showConfirm ? "text" : "password"}
                       autoComplete="new-password"
                       value={confirm}
@@ -530,7 +530,7 @@ export default function Login() {
                       type="button"
                       aria-label={showConfirm ? "Hide password" : "Show password"}
                       onClick={() => setShowConfirm((s) => !s)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                      className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                     >
                       {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
@@ -542,7 +542,7 @@ export default function Login() {
                 <button
                   type="button"
                   disabled={busy}
-                  className="block ml-auto text-xs font-medium text-brand-500 hover:text-ink cursor-pointer transition-colors duration-200 disabled:opacity-50"
+                  className="block ms-auto text-xs font-medium text-brand-500 hover:text-ink cursor-pointer transition-colors duration-200 disabled:opacity-50"
                   onClick={() => {
                     setRecovering(true);
                     setPassword("");

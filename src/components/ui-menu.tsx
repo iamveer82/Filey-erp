@@ -157,7 +157,7 @@ export function MenuItemRow({
       >
         {icon}
       </span>}
-      <span className="flex-1 truncate text-left" title={label}>{label}</span>
+      <span className="flex-1 truncate text-start" title={label}>{label}</span>
       {hint && <span className="text-[11px] text-muted-foreground">{hint}</span>}
       {chevron && <ChevronRight size={13} className="text-muted-foreground" />}
       {checked && <Check size={14} className="text-foreground" />}
@@ -258,7 +258,7 @@ export function SelectMenu({
           className
         )}
       >
-        <span className="min-w-0 flex-1 truncate text-left">
+        <span className="min-w-0 flex-1 truncate text-start">
           {current?.label ?? placeholder}
         </span>
         <ChevronDown size={13} className="shrink-0 text-muted-foreground" />
@@ -273,8 +273,8 @@ export function SelectMenu({
         >
           {searchPlaceholder && <div className="sticky -top-1 z-10 border-b border-border bg-card p-1 pb-2">
             <div className="relative">
-              <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input className="input pl-9" aria-label={searchPlaceholder} placeholder={searchPlaceholder}
+              <Search size={14} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input className="input ps-9" aria-label={searchPlaceholder} placeholder={searchPlaceholder}
                 value={query} onChange={event => setQuery(event.target.value)} />
             </div>
           </div>}

@@ -121,7 +121,7 @@ export function DatePicker({
         {...inputProps}
         ref={inputRef}
         type="text"
-        className="input pr-12 tabular-nums"
+        className="input pe-12 tabular-nums"
         value={text}
         placeholder={placeholder}
         disabled={disabled}
@@ -173,7 +173,7 @@ export function DatePicker({
             disabled={disabled}
             aria-label="Open calendar"
             title="Choose a date (Alt + ↓)"
-            className="filey-date-trigger absolute right-0.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="filey-date-trigger absolute end-0.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           >
             <CalendarIcon size={16} aria-hidden="true" />
           </button>

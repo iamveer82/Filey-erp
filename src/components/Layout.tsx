@@ -83,7 +83,7 @@ function Wordmark() {
       <Logo size={36} />
       <span className="text-[19px] font-semibold text-foreground tracking-tight">
         Filey
-        <span className="ml-1.5 text-[11px] font-medium text-muted-foreground tracking-normal">
+        <span className="ms-1.5 text-[11px] font-medium text-muted-foreground tracking-normal">
           ERP
         </span>
       </span>
@@ -410,7 +410,7 @@ export default function Layout({ children, persistentContent }: { children: Reac
       <div ref={workspaceRef} data-sidebar-open={mobileOpen} className={cn("filey-workspace relative isolate flex h-full w-full overflow-hidden bg-background", pathname === "/agent" && "workspace-agent")}>
         {/* Offline banner */}
         {!isOnline && (
-          <div className="absolute top-0 left-0 right-0 z-50 bg-amber-500 text-black text-center text-xs font-semibold py-1.5">
+          <div className="absolute top-0 start-0 end-0 z-50 bg-amber-500 text-black text-center text-xs font-semibold py-1.5">
             {local
               ? "Offline · working with this device’s records"
               : "Offline · showing cached cloud records. Some actions require a connection."}
@@ -473,7 +473,7 @@ export default function Layout({ children, persistentContent }: { children: Reac
               </nav>
               <AccountDropdown className="workspace-account-trigger">
                 <Avatar size={32} />
-                <span className="min-w-0 flex-1 text-left">
+                <span className="min-w-0 flex-1 text-start">
                   <span className="block truncate text-[13px] font-medium leading-5 text-foreground">{name}</span>
                   <span className="block truncate text-[11.5px] leading-4 text-muted-foreground">
                     {profile?.company || profile?.email || t("Account")}
@@ -522,7 +522,7 @@ export default function Layout({ children, persistentContent }: { children: Reac
             </span>
 
             <GuideLauncher />
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ms-auto flex items-center gap-2">
               <button
                 aria-label="Open search"
                 onClick={() => window.dispatchEvent(new Event("toggle-command-palette"))}
@@ -542,12 +542,12 @@ export default function Layout({ children, persistentContent }: { children: Reac
               </Link>
               {/* Global search (reference: 260px, ⌘K hint) */}
               <div ref={searchRef} className="relative hidden md:flex items-center">
-                <Search className="absolute left-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+                <Search className="absolute start-2.5 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
                 <input
                   ref={inputRef}
                   aria-label="Search"
                   placeholder={t("Search…")}
-                  className="pl-8 pr-16 py-1.5 text-[13px] w-[260px] rounded-md border border-border bg-card focus:border-muted-foreground outline-none text-foreground placeholder:text-muted-foreground"
+                  className="ps-8 pe-16 py-1.5 text-[13px] w-[260px] rounded-md border border-border bg-card focus:border-muted-foreground outline-none text-foreground placeholder:text-muted-foreground"
                   value={q}
                   onChange={(e) => {
                     setQ(e.target.value);
@@ -555,14 +555,14 @@ export default function Layout({ children, persistentContent }: { children: Reac
                   }}
                   onFocus={() => setSearchOpen(true)}
                 />
-                <div className="absolute right-2 flex items-center gap-0.5 text-[10px] text-muted-foreground pointer-events-none">
+                <div className="absolute end-2 flex items-center gap-0.5 text-[10px] text-muted-foreground pointer-events-none">
                   <Command className="h-3 w-3" />K
                 </div>
 
                 {searchOpen && (
                   <div
                     style={{ "--materialize-origin": "top" } as CSSProperties}
-                    className="materialize-surface absolute left-0 right-0 top-11 z-30 max-h-[52vh] overflow-y-auto overscroll-contain rounded-lg bg-card border border-border shadow-lg"
+                    className="materialize-surface absolute start-0 end-0 top-11 z-30 max-h-[52vh] overflow-y-auto overscroll-contain rounded-lg bg-card border border-border shadow-lg"
                   >
                     <div className="max-h-[52vh] overflow-y-auto p-1.5">
                       {/* Quick actions (command palette) */}
@@ -575,7 +575,7 @@ export default function Layout({ children, persistentContent }: { children: Reac
                             <button
                               key={c.to}
                               onClick={() => go(c.to)}
-                              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-hover transition-colors cursor-pointer"
+                              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-start hover:bg-hover transition-colors cursor-pointer"
                             >
                               <span className="grid h-6 w-6 place-items-center rounded-md bg-muted text-foreground">
                                 <Command size={12} />
@@ -604,7 +604,7 @@ export default function Layout({ children, persistentContent }: { children: Reac
                                 <button
                                   key={g + i}
                                   onClick={() => go(h.to)}
-                                  className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left hover:bg-hover transition-colors cursor-pointer"
+                                  className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-start hover:bg-hover transition-colors cursor-pointer"
                                 >
                                   <span className="min-w-0">
                                     <span className="block truncate text-[13px] text-foreground">
@@ -651,7 +651,7 @@ export default function Layout({ children, persistentContent }: { children: Reac
                 >
                   <Bell size={18} aria-hidden="true" />
                   {badge > 0 && (
-                    <span className="absolute top-1 right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[9px] font-bold grid place-items-center">
+                    <span className="absolute top-1 end-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-red-500 text-white text-[9px] font-bold grid place-items-center">
                       {badge > 9 ? "9+" : badge}
                     </span>
                   )}
@@ -660,7 +660,7 @@ export default function Layout({ children, persistentContent }: { children: Reac
                 {notifOpen && (
                   <div
                     style={{ "--materialize-origin": "top right" } as CSSProperties}
-                    className="workspace-notifications materialize-surface absolute right-0 top-11 z-30 w-80 max-h-[60vh] overflow-y-auto overscroll-contain rounded-lg bg-card border border-border shadow-lg"
+                    className="workspace-notifications materialize-surface absolute end-0 top-11 z-30 w-80 max-h-[60vh] overflow-y-auto overscroll-contain rounded-lg bg-card border border-border shadow-lg"
                   >
                     <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                       <p className="text-[13px] font-semibold text-foreground">
@@ -696,7 +696,7 @@ export default function Layout({ children, persistentContent }: { children: Reac
                               if (n.link) go(n.link);
                             }}
                             className={cn(
-                              "flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer",
+                              "flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-start transition-colors cursor-pointer",
                               n.read ? "hover:bg-hover" : "bg-hover/60 hover:bg-hover"
                             )}
                           >
@@ -722,7 +722,7 @@ export default function Layout({ children, persistentContent }: { children: Reac
                           <button
                             key={n.id}
                             onClick={() => go(n.to)}
-                            className="flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-left hover:bg-hover transition-colors cursor-pointer"
+                            className="flex w-full items-start gap-3 rounded-md px-2.5 py-2 text-start hover:bg-hover transition-colors cursor-pointer"
                           >
                             <span
                               className={cn(

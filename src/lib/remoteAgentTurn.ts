@@ -42,6 +42,11 @@ export function clearRemoteAgentTurns(scope?: string, channel?: RemoteAgentChann
   }
 }
 
+/** A newer Yes/No question replaced this channel's: a later "yes" must not approve the old one. */
+export function dropRemoteApprovals(scope: string, channel: RemoteAgentChannel): void {
+  for (const key of pendingApproval.keys()) if (key.startsWith(`${scope}:filey.remote_agent.${channel}.`)) pendingApproval.delete(key);
+}
+
 /** Hand a message to the task already running in this conversation, so the agent changes course
  *  now instead of answering it after the task. False when nothing is running there: queue it. */
 export function steerRemoteAgentTurn(scope: string, channel: RemoteAgentChannel, id: string, text: string): boolean {
@@ -77,8 +82,8 @@ function previousMessages(turn: RemoteAgentTurn, key: string): AiMessage[] {
   return (turn.context ?? []).filter(message => message.role === "user" || message.role === "assistant").slice(-20);
 }
 
-/** The Yes/No question the owner answers by typing. */
-const approvalText = (question: string) => `\n\n${question}\nReply YES to approve (within 15 min).`;
+/** The Yes/No question as a typed reply, for channels without polls (and a poll that failed). */
+export const approvalText = (question: string) => `\n\n${question}\nReply YES to approve (within 15 min).`;
 
 /** JSON with sorted keys, so an approval survives the model rewriting the same
  *  call with its arguments in another order. Values are never coerced. */
@@ -101,6 +106,9 @@ export async function runRemoteAgentTurn(turn: RemoteAgentTurn): Promise<{
   text: string;
   files: FileOutput[];
   delivered: (finalText?: string) => void;
+  /** WhatsApp only: the Yes/No question for the action waiting on the owner. The transport
+   *  asks it as a poll after the text, and sends approvalText(approval) if the poll fails. */
+  approval?: string;
   /** Messages sent while this turn ran that it never took in: the transport runs them next. */
   leftover: string[];
 }> {
@@ -119,6 +127,7 @@ export async function runRemoteAgentTurn(turn: RemoteAgentTurn): Promise<{
   pendingApproval.delete(key); // consumed once, even if this turn fails
   let approvalUsed = false;
   let proposedSig: string | null = null;
+  let question = "";
   let proposal = "";
   let active = true;
   const controller = new AbortController();
@@ -147,6 +156,7 @@ export async function runRemoteAgentTurn(turn: RemoteAgentTurn): Promise<{
       const ask = approvalQuestion(name, args);
       if (ask.length <= 3000) {
         proposedSig = sig;
+        question = ask;
         // The tool then tells the agent the owner is being asked, so it doesn't ask in words too.
         markAsked(args);
         proposal = approvalText(ask);
@@ -200,6 +210,7 @@ export async function runRemoteAgentTurn(turn: RemoteAgentTurn): Promise<{
       ? "That request took too long, so I stopped the agent. A tool already in progress may have finished; check Filey before repeating an action."
       : (await serviceError(error, "This task could not finish. Open Filey to check its status before retrying an action.")).message;
     proposedSig = null;
+    question = "";
     proposal = "";
   } finally {
     // Same tick as the delete: a message can't land in the buffer after this read.
@@ -213,10 +224,11 @@ export async function runRemoteAgentTurn(turn: RemoteAgentTurn): Promise<{
     files = endTurn(turnId);
   }
   assertCurrent();
-  // A reply that only waits on the owner may be empty: the question below is the reply.
-  text = ((text.trim() || (proposedSig ? "" : "The task returned no response. Check Filey before retrying an action.")) + proposal).trim();
+  // WhatsApp asks with a poll, so a reply that only waits on the owner may be empty.
+  const poll = turn.channel === "whatsapp" && !!proposedSig;
+  text = (text.trim() || (poll ? "" : "The task returned no response. Check Filey before retrying an action.")) + (poll ? "" : proposal);
   let committed = false;
-  return { text, files, leftover, delivered: (finalText = text) => {
+  return { text, files, leftover, ...(poll ? { approval: question } : {}), delivered: (finalText = text) => {
     if (committed || !current()) return;
     committed = true;
     const replyMessage: AiMessage = { role: "assistant", text: finalText };

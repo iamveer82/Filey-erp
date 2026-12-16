@@ -145,7 +145,7 @@ export default function Marketing() {
                 Ranking works offline. Turn on web access to also fill in missing contact
                 details from a company's own site.
               </span>
-              <Link to="/integrations/lead-enrichment" className="btn-secondary ml-auto">
+              <Link to="/integrations/lead-enrichment" className="btn-secondary ms-auto">
                 Connect
               </Link>
             </div>

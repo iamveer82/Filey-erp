@@ -377,7 +377,7 @@ export default function SupplierDetail() {
     if (!stmtReady || !built.hasContent || exporting) return;
     const el = exportRef.current;
     if (!el) {
-      window.print();
+      toast.error("The statement preview is not ready yet. Try again in a moment.");
       return;
     }
     setExporting(true);
@@ -582,7 +582,7 @@ export default function SupplierDetail() {
       {/* DEMO parity: joined 4-cell KPI grid - identity + statement metrics
           sharing hairline dividers; every figure derives from buildStatement. */}
       <div className="grid grid-cols-1 lg:grid-cols-4 border border-border rounded-xl overflow-hidden bg-card mb-5">
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
+        <div className="p-5 border-b lg:border-b-0 lg:border-e border-border">
           <div className="flex items-start gap-3">
             <div className="h-11 w-11 rounded-lg bg-primary-400/15 text-foreground grid place-items-center shrink-0">
               <Building2 className="h-5 w-5" strokeWidth={1.75} />
@@ -599,7 +599,7 @@ export default function SupplierDetail() {
           </div>
         </div>
         <KpiCell
-          className="border-b lg:border-b-0 lg:border-r border-border"
+          className="border-b lg:border-b-0 lg:border-e border-border"
           label="Total purchases"
           value={money(stmt.totalDebit, currency)}
           hint={
@@ -624,7 +624,7 @@ export default function SupplierDetail() {
           }
         />
         <KpiCell
-          className="border-b lg:border-b-0 lg:border-r border-border"
+          className="border-b lg:border-b-0 lg:border-e border-border"
           label="Paid"
           value={stmtReady ? money(stmt.totalCredit, currency) : "—"}
           hint={
@@ -663,7 +663,7 @@ export default function SupplierDetail() {
 
       {/* DEMO parity: joined Contact + Purchases & Payments card */}
       <div className="grid grid-cols-1 lg:grid-cols-3 border border-border rounded-xl overflow-hidden bg-card mb-5">
-        <div className="lg:col-span-1 border-b lg:border-b-0 lg:border-r border-border p-5">
+        <div className="lg:col-span-1 border-b lg:border-b-0 lg:border-e border-border p-5">
           <div className="text-[14px] font-semibold text-foreground mb-3">
             Contact
           </div>
@@ -752,12 +752,12 @@ export default function SupplierDetail() {
           <div className="overflow-x-auto overflow-y-auto">
             <table className="w-full text-[12.5px]">
               <thead className="sticky top-0 bg-card z-10">
-                <tr className="text-left text-muted-foreground border-b border-border">
+                <tr className="text-start text-muted-foreground border-b border-border">
                   <th className="px-5 py-2 font-medium text-[11.5px]">Date</th>
                   <th className="px-5 py-2 font-medium text-[11.5px]">Description</th>
                   <th className="px-5 py-2 font-medium text-[11.5px]">Ref</th>
-                  <th className="px-5 py-2 font-medium text-[11.5px] text-right">Purchase</th>
-                  <th className="px-5 py-2 font-medium text-[11.5px] text-right">Paid</th>
+                  <th className="px-5 py-2 font-medium text-[11.5px] text-end">Purchase</th>
+                  <th className="px-5 py-2 font-medium text-[11.5px] text-end">Paid</th>
                 </tr>
               </thead>
               <tbody>
@@ -797,10 +797,10 @@ export default function SupplierDetail() {
                       <td className="px-5 py-2 text-muted-foreground">
                         {l.ref || "—"}
                       </td>
-                      <td className="px-5 py-2 text-right text-foreground tabular-nums">
+                      <td className="px-5 py-2 text-end text-foreground tabular-nums">
                         {l.debit ? money(l.debit, currency) : "—"}
                       </td>
-                      <td className="px-5 py-2 text-right text-success tabular-nums">
+                      <td className="px-5 py-2 text-end text-success tabular-nums">
                         {l.credit ? money(l.credit, currency) : "—"}
                       </td>
                     </tr>
@@ -932,7 +932,7 @@ export default function SupplierDetail() {
         <div
           ref={exportRef}
           aria-hidden
-          className="fixed left-[-99999px] top-0 pointer-events-none"
+          className="fixed start-[-99999px] top-0 pointer-events-none"
           style={{ width: 794, background: "#fff" }}
         >
           {exportPages.map((pg) => (
@@ -971,7 +971,7 @@ export default function SupplierDetail() {
         <div className="overflow-x-auto overflow-y-auto">
           <table className="w-full text-[13px]">
             <thead className="sticky top-0 bg-card z-10">
-              <tr className="text-left border-b border-border">
+              <tr className="text-start border-b border-border">
                 <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground">
                   PO #
                 </th>
@@ -984,10 +984,10 @@ export default function SupplierDetail() {
                 <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground">
                   Status
                 </th>
-                <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground text-right">
+                <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground text-end">
                   Total
                 </th>
-                <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground text-right">
+                <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground text-end">
                   Actions
                 </th>
               </tr>
@@ -1030,7 +1030,7 @@ export default function SupplierDetail() {
                     <td className="px-5 py-3">
                       <Badge tone={statusTone(o.status)}>{o.status}</Badge>
                     </td>
-                    <td className="px-5 py-3 text-right text-foreground tabular-nums">
+                    <td className="px-5 py-3 text-end text-foreground tabular-nums">
                       {money(o.total, o.currency || "AED")}
                     </td>
                     <td className="px-5 py-3">

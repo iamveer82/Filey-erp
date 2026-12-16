@@ -146,11 +146,11 @@ function TemplateTile({ template, active, customTemplates, docType, onChoose, on
   return (
     <div className={cn("relative min-w-0 overflow-hidden rounded-xl border bg-card transition-colors", active ? "border-foreground ring-1 ring-foreground" : "border-border hover:border-muted-foreground/50")}>
       <button type="button" aria-label={"Use " + template.name + " template"} aria-pressed={active} onClick={onChoose}
-        className="block w-full min-w-0 cursor-pointer p-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+        className="block w-full min-w-0 cursor-pointer p-2.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         <TemplateTilePreview templateId={template.id} customTemplates={customTemplates} docType={docType} />
         <span className="mt-3 block min-h-10 break-words text-[13px] font-medium leading-5 text-foreground">{template.name}</span>
       </button>
-      {active && <span aria-hidden="true" className="pointer-events-none absolute right-4 top-4 grid h-6 w-6 place-items-center rounded-full bg-foreground text-background"><Check size={13} strokeWidth={2.5} /></span>}
+      {active && <span aria-hidden="true" className="pointer-events-none absolute end-4 top-4 grid h-6 w-6 place-items-center rounded-full bg-foreground text-background"><Check size={13} strokeWidth={2.5} /></span>}
       <div className="flex min-w-0 items-center justify-between gap-1 border-t border-border px-2.5 py-1.5">
         <span className="min-w-0 truncate text-[11px] text-muted-foreground">{template.custom?.type === "file" ? "Uploaded" : template.custom ? "Custom" : active ? "Selected" : "Built-in"}</span>
         <div className="flex shrink-0 items-center">

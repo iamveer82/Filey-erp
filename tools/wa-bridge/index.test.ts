@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Readable } from "node:stream";
+import { createHash } from "node:crypto";
 
 const transport = vi.hoisted(() => ({
+  webVersion: vi.fn(),
+  baileysVersion: vi.fn(),
   handlers: {} as Record<string, (event: any) => any>,
   line: (_line: string) => {},
   close: (_line: string) => {},
@@ -17,6 +20,7 @@ const transport = vi.hoisted(() => ({
   authLoad: vi.fn(),
   sockets: [] as any[],
   qr: vi.fn(),
+  decryptVote: vi.fn(),
 }));
 vi.mock("node:readline", () => ({
   default: {
@@ -50,6 +54,10 @@ vi.mock("@whiskeysockets/baileys", () => ({
   downloadMediaMessage: transport.download,
   normalizeMessageContent: (message: any) => message?.ephemeralMessage?.message || message,
   generateMessageIDV2: () => "outgoing-id",
+  decryptPollVote: (...args: any[]) => transport.decryptVote(...args),
+  jidNormalizedUser: (jid: string) => String(jid).replace(/:\d+@/, "@"),
+  fetchLatestWaWebVersion: (...args: any[]) => transport.webVersion(...args),
+  fetchLatestBaileysVersion: (...args: any[]) => transport.baileysVersion(...args),
 }));
 vi.mock("qrcode", () => ({ default: { toDataURL: transport.qr } }));
 vi.mock("./launch.mjs", () => ({ bridgeLaunch: () => ({ stateDir: "fixture-auth", ownerNumber: "" }) }));
@@ -71,6 +79,8 @@ beforeEach(async () => {
   transport.writeKeys.mockResolvedValue(undefined);
   transport.authLoad.mockImplementation(async () => ({ state: { keys: { set: transport.writeKeys } }, saveCreds: transport.saveCreds }));
   transport.qr.mockResolvedValue("data:image/png;base64,fixture");
+  transport.webVersion.mockResolvedValue({ version: [2, 3000, 1056491763], isLatest: true });
+  transport.baileysVersion.mockResolvedValue({ version: [2, 3000, 1043857760], isLatest: false });
   transport.send.mockResolvedValue({ key: { id: "accepted-id" } });
   transport.download.mockImplementation(async () => Readable.from([Buffer.from("voice")]));
   transport.stat.mockResolvedValue({ isFile: () => true, size: 3 });
@@ -93,6 +103,24 @@ const emitted = (type: string) =>
     .map((line) => JSON.parse(line.slice(6)))
     .filter((value) => value.type === type);
 const command = (data: unknown) => transport.line(`FILEY ${JSON.stringify(data)}`);
+
+it("tells WhatsApp its current Web version, so a fresh pairing gets a QR instead of Connection Failure", async () => {
+  expect(transport.sockets[0].version).toEqual([2, 3000, 1056491763]);
+  const startWith = async () => {
+    vi.resetModules();
+    transport.sockets = [];
+    await import("./index.mjs");
+    await vi.waitFor(() => expect(transport.sockets).toHaveLength(1));
+    return transport.sockets[0];
+  };
+  // WhatsApp Web can't be read: Baileys' own list of the current version.
+  transport.webVersion.mockResolvedValueOnce({ version: [2, 3000, 1], isLatest: false });
+  transport.baileysVersion.mockResolvedValueOnce({ version: [2, 3000, 1056400000], isLatest: true });
+  expect((await startWith()).version).toEqual([2, 3000, 1056400000]);
+  // Offline: Baileys' built-in version, rather than not starting at all.
+  transport.webVersion.mockRejectedValueOnce(new Error("offline"));
+  expect("version" in (await startWith())).toBe(false);
+});
 
 it("reports only safe startup stage and known error codes, never exception contents", async () => {
   const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
@@ -126,6 +154,38 @@ it("accepts fresh self-chat append messages once and delivers the owner's reply"
   command({ type: "reply", id: incoming.id, text: "Filey is connected", requestId: "append-reply" });
   await vi.waitFor(() => expect(emitted("delivery")).toContainEqual(expect.objectContaining({ requestId: "append-reply", ok: true })));
   expect(transport.send).toHaveBeenCalledWith("900000000001@lid", { text: "Filey is connected" }, expect.any(Object));
+});
+
+it("sends approval polls and turns one tap on the latest poll into the owner's yes", async () => {
+  const jid = "971500000001@s.whatsapp.net";
+  const question = "Send \"Hi\" to virendra.pvt on Instagram?";
+  transport.send.mockResolvedValueOnce({ key: { id: "poll-1" }, message: { messageContextInfo: { messageSecret: Buffer.alloc(32, 7) }, pollCreationMessageV3: {} } });
+  command({ type: "send", to: jid, text: "", poll: question, requestId: "poll" });
+  await vi.waitFor(() => expect(emitted("delivery")).toContainEqual(expect.objectContaining({ requestId: "poll", ok: true })));
+  expect(transport.send).toHaveBeenCalledWith(jid, { poll: { name: question, values: ["Yes", "No"], selectableCount: 1 } }, expect.any(Object));
+  transport.decryptVote.mockReturnValue({ selectedOptions: [createHash("sha256").update("Yes").digest()] });
+  const vote = (id: string, poll: string) => ({ key: { id, remoteJid: jid },
+    message: { pollUpdateMessage: { pollCreationMessageKey: { id: poll }, vote: { encPayload: "sealed", encIv: "iv" } } } });
+  await transport.handlers["messages.upsert"]({ type: "notify", messages: [vote("tap-old", "older-poll")] });
+  expect(emitted("message")).toEqual([]);
+  await transport.handlers["messages.upsert"]({ type: "notify", messages: [vote("tap", "poll-1")] });
+  expect(emitted("message")).toEqual([expect.objectContaining({ type: "message", text: "yes", from: "971500000001" })]);
+  expect(transport.decryptVote).toHaveBeenCalledWith({ encPayload: "sealed", encIv: "iv" }, expect.objectContaining({ pollMsgId: "poll-1", pollCreatorJid: "971500000001@s.whatsapp.net" }));
+  // One answer per poll: changing the vote afterwards does nothing.
+  await transport.handlers["messages.upsert"]({ type: "notify", messages: [vote("tap-again", "poll-1")] });
+  expect(emitted("message")).toHaveLength(1);
+});
+
+it("closes an open approval poll when the owner answers in words", async () => {
+  const jid = "971500000001@s.whatsapp.net";
+  transport.send.mockResolvedValueOnce({ key: { id: "poll-2" }, message: { messageContextInfo: { messageSecret: Buffer.alloc(32, 7) } } });
+  command({ type: "send", to: jid, text: "", poll: "Pay 50 AED?", requestId: "poll" });
+  await vi.waitFor(() => expect(emitted("delivery")).toHaveLength(1));
+  await transport.handlers["messages.upsert"]({ type: "notify", messages: [{ key: { id: "words", remoteJid: jid }, message: { conversation: "Actually wait" } }] });
+  transport.decryptVote.mockReturnValue({ selectedOptions: [createHash("sha256").update("Yes").digest()] });
+  await transport.handlers["messages.upsert"]({ type: "notify", messages: [{ key: { id: "late-tap", remoteJid: jid },
+    message: { pollUpdateMessage: { pollCreationMessageKey: { id: "poll-2" }, vote: {} } } }] });
+  expect(emitted("message").map(m => m.text)).toEqual(["Actually wait"]);
 });
 
 it.each([-10800, 10800])("accepts new self-chat tasks with %s seconds of device clock skew while rejecting history", async offset => {

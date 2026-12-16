@@ -94,7 +94,7 @@ export default function InstagramDmPanel() {
   return <div className="space-y-4">
     {error && <ErrorBanner message={error} />}
     <div className="flex flex-wrap items-center gap-2">
-      {connections.map((c) => <span key={c.id} className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-2 text-sm">
+      {connections.map((c) => <span key={c.id} className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 ps-1 pe-2 text-sm">
         <span className="grid h-6 w-6 place-items-center rounded-full bg-[linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)] text-white"><IgGlyph size={13} /></span>
         @{c.ig_username || c.ig_user_id}
         {c.needs_reconnect
@@ -108,7 +108,7 @@ export default function InstagramDmPanel() {
           }}><X size={14} /></button>
       </span>)}
       <button type="button" className="btn-ghost h-8 text-xs" disabled={busy === "connect"} onClick={() => { void connect(); }}><Plus size={13} /> Add account</button>
-      <div className="ml-auto flex gap-1.5">
+      <div className="ms-auto flex gap-1.5">
         {(["automations", "activity"] as const).map((v) => <button key={v} type="button"
           className={cn("rounded-full px-3 py-1 text-sm", view === v ? "bg-foreground text-background" : "text-muted-foreground hover:bg-hover")}
           onClick={() => setView(v)}>{v === "automations" ? "Automations" : "Activity"}</button>)}
@@ -123,7 +123,7 @@ export default function InstagramDmPanel() {
         </div>
       : <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
           {automations.map((a) => <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing({ draft: draftFrom(a), id: a.id, connectionId: a.connection_id })}>
+            <button type="button" className="min-w-0 flex-1 text-start" onClick={() => setEditing({ draft: draftFrom(a), id: a.id, connectionId: a.connection_id })}>
               <p className="truncate font-medium text-ink">{a.name}</p>
               <p className="truncate text-xs text-muted-foreground">{triggerSummary(a)}</p>
             </button>
@@ -162,7 +162,7 @@ function ActivityLog() {
           <Badge tone={e.kind === "error" || e.kind === "public_reply_failed" ? "danger" : e.kind === "dm_skipped" || e.kind === "follow_gate_declined" ? "warn" : "success"}>{EVENT_LABELS[e.kind] ?? e.kind}</Badge>
           <span className="text-foreground">{e.actor_username ? `@${e.actor_username}` : "Someone"}</span>
           <span className="truncate text-muted-foreground">{e.automation_name ?? ""}{typeof e.detail?.reason === "string" ? ` · ${e.detail.reason}` : ""}</span>
-          <span className="ml-auto text-xs text-muted-foreground">{fmtDate(e.created_at.slice(0, 10))} {e.created_at.slice(11, 16)}</span>
+          <span className="ms-auto text-xs text-muted-foreground">{fmtDate(e.created_at.slice(0, 10))} {e.created_at.slice(11, 16)}</span>
         </li>)}</ul>}
   </div>;
 }
@@ -246,7 +246,7 @@ function AutomationEditor({ initial, id, connectionId: initialConnection, connec
       {connections.length > 1 && <select aria-label="Instagram account" className="input h-10 w-auto" value={connectionId} onChange={(e) => { setConnectionId(e.target.value); set("platform_post_id", null); }}>
         {connections.map((c) => <option key={c.id} value={c.id}>@{c.ig_username}</option>)}
       </select>}
-      <div className="ml-auto flex gap-2">
+      <div className="ms-auto flex gap-2">
         <button type="button" className="btn-ghost" disabled={saving} onClick={() => { void save(false); }}>Save draft</button>
         <button type="button" className="btn-primary" disabled={saving} onClick={() => { void save(true); }}><Rocket size={15} /> {saving ? "Saving…" : "Go Live"}</button>
       </div>
@@ -317,7 +317,7 @@ function AutomationEditor({ initial, id, connectionId: initialConnection, connec
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               Insert: {[["first_name", "First name"], ["username", "Username"]].map(([tag, label]) =>
                 <button key={tag} type="button" className="rounded-md border border-border px-2 py-0.5 hover:bg-hover" onClick={() => insertTag(tag)}>{label}</button>)}
-              <span className="ml-auto tabular-nums">{d.dm_message.length}/{d.buttons.some((b) => b.title || b.url) ? 640 : 1000}</span>
+              <span className="ms-auto tabular-nums">{d.dm_message.length}/{d.buttons.some((b) => b.title || b.url) ? 640 : 1000}</span>
             </div>
             <div className="mt-3 space-y-2">
               {d.buttons.map((b, i) => <div key={i} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] gap-1.5">
@@ -400,7 +400,7 @@ function PostScreen({ handle, post, story }: { handle: string; post?: IgMedia; s
     <div className="flex items-center px-3 py-1.5"><ChevronLeft size={18} /><div className="flex-1 text-center leading-tight"><p className="text-[10px] uppercase text-[#fff]/60">{handle}</p><p className="text-sm font-semibold">Posts</p></div><span className="w-[18px]" /></div>
     <div className="flex items-center gap-2 px-3 py-2 text-xs font-semibold"><Avatar handle={handle} size={26} /> {handle}</div>
     <div className="aspect-square w-full bg-[#1a1a1a]">{post ? <MediaThumb m={post} /> : <span className="grid h-full place-items-center text-xs text-[#fff]/50">Pick a post on the left</span>}</div>
-    <div className="flex items-center gap-3 px-3 py-2"><Heart size={18} /><MessageCircle size={18} /><Send size={18} /><Bookmark size={18} className="ml-auto" /></div>
+    <div className="flex items-center gap-3 px-3 py-2"><Heart size={18} /><MessageCircle size={18} /><Send size={18} /><Bookmark size={18} className="ms-auto" /></div>
     <p className="line-clamp-4 px-3 text-[11px] leading-snug"><b>{handle}</b> {post?.caption ?? ""}</p>
   </div>;
 }
@@ -415,7 +415,7 @@ function CommentsScreen({ d, handle }: { d: IgDraft; handle: string }) {
         <div className="flex gap-2"><Avatar handle={SAMPLE.username} size={26} />
           <div className="min-w-0 flex-1"><p><b>{SAMPLE.username}</b> <span className="text-[#fff]/50">now</span></p><p>{said}</p><p className="mt-0.5 text-[#fff]/50">Reply</p></div><Heart size={12} className="text-[#fff]/50" />
         </div>
-        {d.publicReply && d.target !== "story_reply" && <div className="ml-8 flex gap-2"><Avatar handle={handle} size={22} />
+        {d.publicReply && d.target !== "story_reply" && <div className="ms-8 flex gap-2"><Avatar handle={handle} size={22} />
           <div className="min-w-0 flex-1"><p><b>{handle}</b> <span className="text-[#fff]/50">now</span></p><p className="whitespace-pre-wrap break-words">{fillTags(d.comment_reply || "", SAMPLE) || "…"}</p></div>
         </div>}
       </div>

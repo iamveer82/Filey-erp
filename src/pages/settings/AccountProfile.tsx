@@ -35,7 +35,7 @@ function PwInput({
     <div className="relative">
       <input
         type={shown ? "text" : "password"}
-        className="input pr-10"
+        className="input pe-10"
         value={val}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -44,7 +44,7 @@ function PwInput({
         onClick={toggle}
         aria-label={shown ? "Hide password" : "Show password"}
         aria-pressed={shown}
-        className="absolute right-0 top-0 grid h-10 w-10 place-items-center rounded-full text-muted-foreground cursor-pointer hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="absolute end-0 top-0 grid h-10 w-10 place-items-center rounded-full text-muted-foreground cursor-pointer hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {shown ? <EyeOff size={15} /> : <Eye size={15} />}
       </button>
@@ -339,7 +339,7 @@ export default function AccountProfile() {
             <button
               onClick={() => avatarRef.current?.click()}
               aria-label="Change photo"
-              className="btn-primary absolute -bottom-1 -right-1 w-10 p-0"
+              className="btn-primary absolute -bottom-1 -end-1 w-10 p-0"
             >
               <Pencil size={12} />
             </button>

@@ -152,7 +152,7 @@ export default function Markdown({ text }: { text: string }) {
       blocks.push(
         <blockquote
           key={key++}
-          className="my-2 border-l-2 border-border pl-3 text-muted-foreground"
+          className="my-2 border-s-2 border-border ps-3 text-muted-foreground"
         >
           {inline(body.join(" "), `q${key}`)}
         </blockquote>
@@ -171,11 +171,11 @@ export default function Markdown({ text }: { text: string }) {
       }
       blocks.push(
         ordered ? (
-          <ol key={key++} className="my-1.5 list-decimal space-y-1 pl-5 marker:text-muted-foreground">
+          <ol key={key++} className="my-1.5 list-decimal space-y-1 ps-5 marker:text-muted-foreground">
             {items}
           </ol>
         ) : (
-          <ul key={key++} className="my-1.5 list-disc space-y-1 pl-5 marker:text-muted-foreground">
+          <ul key={key++} className="my-1.5 list-disc space-y-1 ps-5 marker:text-muted-foreground">
             {items}
           </ul>
         )
@@ -194,7 +194,7 @@ export default function Markdown({ text }: { text: string }) {
       const t = key++;
       blocks.push(
         <div key={t} className="my-2 overflow-x-auto rounded-lg border border-border">
-          <table className="w-full border-collapse text-left text-[13px]">
+          <table className="w-full border-collapse text-start text-[13px]">
             <thead className="bg-muted">
               <tr>
                 {head.map((c, n) => (

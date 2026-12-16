@@ -101,7 +101,7 @@ export default function CrmOverview({
             next.slice(0, 6).map((task) => (
               <button
                 key={task.id}
-                className="w-full flex gap-3 items-center py-3 border-t border-border text-left hover:bg-hover"
+                className="w-full flex gap-3 items-center py-3 border-t border-border text-start hover:bg-hover"
                 onClick={() => onOpen("tasks", task)}
               >
                 <CheckSquare size={16} className="text-muted-foreground shrink-0" />
@@ -145,7 +145,7 @@ export default function CrmOverview({
               .map((item) => (
                 <button
                   key={item.id}
-                  className="w-full py-3 border-t border-border text-left hover:bg-hover flex items-center gap-3"
+                  className="w-full py-3 border-t border-border text-start hover:bg-hover flex items-center gap-3"
                   onClick={() => onOpen("activities", item)}
                 >
                   <Activity size={15} className="text-muted-foreground shrink-0" />
@@ -174,7 +174,7 @@ export default function CrmOverview({
             {risks.slice(0, 5).map((risk) => (
               <button
                 key={risk.opportunity.id}
-                className="flex items-start gap-4 text-left w-full py-3 hover:bg-hover"
+                className="flex items-start gap-4 text-start w-full py-3 hover:bg-hover"
                 onClick={() => {
                   const row = data.deals.find((d) => d.id === risk.opportunity.id);
                   if (row) onOpen("deals", row);

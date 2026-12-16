@@ -48,7 +48,7 @@ export default function McpServerConnection() {
           onClick={() => run(setMcpEnabled(!enabled))}
           className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${enabled ? "bg-primary-400" : "bg-brand-300"}`}
         >
-          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${enabled ? "left-[18px]" : "left-0.5"}`} />
+          <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${enabled ? "start-[18px]" : "start-0.5"}`} />
         </button>
       </div>
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}

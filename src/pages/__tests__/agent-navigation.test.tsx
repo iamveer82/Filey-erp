@@ -249,7 +249,7 @@ it("keeps an exact approval pending off-route until the user returns and approve
   expect(applied).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("link", { name: "Return to chat" }));
   dialog = await screen.findByRole("region", { name: "Approve action" });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Send" }));
   expect(await screen.findByText("Email approved.")).toBeVisible();
   expect(applied).toHaveBeenCalledOnce();
 });

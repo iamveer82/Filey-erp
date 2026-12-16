@@ -21,6 +21,7 @@ import * as computer from "../../lib/computerUse";
 import { loadChats, saveChats, type Chat } from "../../lib/aiChats";
 import * as voice from "../../lib/voice";
 import { agentStorageScope, readAgentStorage, writeAgentStorage } from "../../lib/agentStorage";
+import { answerDeskAsk, setPhoneAsk } from "../../lib/agentApprovals";
 
 vi.mock("../../lib/aiContext", () => ({ buildAiContext: async () => "" }));
 // The chat screen consumes one AgentEvent stream whichever engine writes it. On the desktop
@@ -328,11 +329,11 @@ it("settles an earlier approval safely when another sensitive action requests ap
   await act(async () => { first = runTool("mark_invoice_paid", { invoice_number: "FIRST-NO-RECORD" }); });
   await screen.findByRole("region", { name: "Approve action" });
   await act(async () => { second = runTool("mark_invoice_paid", { invoice_number: "SECOND-NO-RECORD" }); });
-  await expect(first).resolves.toEqual({ error: "Cancelled — the user did not approve this action." });
+  await expect(first).resolves.toMatchObject({ error: "Cancelled — the user did not approve this action." });
   const dialog = screen.getByRole("region", { name: "Approve action" });
   expect(dialog).toHaveTextContent("SECOND-NO-RECORD");
   fireEvent.click(within(dialog).getByRole("button", { name: "Not now" }));
-  await expect(second).resolves.toEqual({ error: "Cancelled — the user did not approve this action." });
+  await expect(second).resolves.toMatchObject({ error: "Cancelled — the user did not approve this action." });
 });
 
 it("requires a fresh click when a pending pointer gesture's approval is replaced", async () => {
@@ -346,7 +347,7 @@ it("requires a fresh click when a pending pointer gesture's approval is replaced
   const firstAllow = within(await screen.findByRole("region", { name: "Approve action" })).getByRole("button", { name: "Approve" });
   fireEvent.pointerDown(firstAllow, { pointerId: 1, button: 0 });
   await act(async () => { second = runTool("mark_invoice_paid", { invoice_number: "SECOND-INVOICE" }); });
-  await expect(first).resolves.toEqual({ error: "Cancelled — the user did not approve this action." });
+  await expect(first).resolves.toMatchObject({ error: "Cancelled — the user did not approve this action." });
   const dialog = screen.getByRole("region", { name: "Approve action" });
   const secondAllow = within(dialog).getByRole("button", { name: "Approve" });
   expect(secondAllow).not.toBe(firstAllow);
@@ -386,7 +387,7 @@ it("ignores an old approval callback while its replacement is waiting to render"
     expect(screen.getByRole("region", { name: "Approve action" })).toHaveTextContent("FIRST-INVOICE");
     fireEvent.click(firstAllow);
   });
-  await expect(first).resolves.toEqual({ error: "Cancelled — the user did not approve this action." });
+  await expect(first).resolves.toMatchObject({ error: "Cancelled — the user did not approve this action." });
   expect(read).not.toHaveBeenCalled();
   expect(write).not.toHaveBeenCalled();
   const replacement = screen.getByRole("region", { name: "Approve action" });
@@ -394,6 +395,48 @@ it("ignores an old approval callback while its replacement is waiting to render"
   fireEvent.click(within(replacement).getByRole("button", { name: "Approve" }));
   await expect(second).resolves.toEqual({ ok: true, message: "SECOND-INVOICE marked paid." });
   expect(write).toHaveBeenCalledExactlyOnceWith(2, "paid");
+});
+
+it("takes a reply typed under a waiting card as a change to it, or as yes or no", async () => {
+  render(<MemoryRouter><AgentChat /></MemoryRouter>);
+  const reply = async (text: string) => {
+    fireEvent.change(screen.getByRole("textbox", { name: "Message Filey AI" }), { target: { value: text } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    await act(async () => {});
+  };
+  let result!: ReturnType<typeof runTool>;
+  await act(async () => { result = runTool("mark_invoice_paid", { invoice_number: "NO-RECORD" }); });
+  await screen.findByRole("region", { name: "Approve action" });
+  await reply("Use INV-2 instead");
+  await expect(result).resolves.toMatchObject({ not_done: true, owner_wants: "Use INV-2 instead" });
+  expect(screen.queryByRole("region", { name: "Approve action" })).not.toBeInTheDocument();
+  expect(screen.getByText("Use INV-2 instead")).toBeInTheDocument();
+  await act(async () => { result = runTool("mark_invoice_paid", { invoice_number: "NO-RECORD" }); });
+  await screen.findByRole("region", { name: "Approve action" });
+  await reply("no");
+  await expect(result).resolves.toMatchObject({ error: "Cancelled — the user did not approve this action." });
+});
+
+it("asks a waiting card on the phone too, and a Yes there approves it here", async () => {
+  const asked: string[] = [];
+  setPhoneAsk(question => asked.push(question));
+  try {
+    render(<MemoryRouter><AgentChat /></MemoryRouter>);
+    let result!: ReturnType<typeof runTool>;
+    await act(async () => { result = runTool("mark_invoice_paid", { invoice_number: "NO-RECORD" }); });
+    await screen.findByRole("region", { name: "Approve action" });
+    expect(asked).toEqual([expect.stringContaining("NO-RECORD")]);
+    await act(async () => { expect(answerDeskAsk(false)).toBe(true); });
+    await expect(result).resolves.toMatchObject({ error: "Cancelled — the user did not approve this action." });
+    expect(screen.queryByRole("region", { name: "Approve action" })).not.toBeInTheDocument();
+    // Answered in the app: a later tap on the phone has nothing left to settle.
+    await act(async () => { result = runTool("mark_invoice_paid", { invoice_number: "NO-RECORD" }); });
+    fireEvent.click(within(await screen.findByRole("region", { name: "Approve action" })).getByRole("button", { name: "Not now" }));
+    await result;
+    expect(answerDeskAsk(true)).toBe(false);
+  } finally {
+    setPhoneAsk(null);
+  }
 });
 
 it("denies a waiting sensitive tool when the approval dialog is closed", async () => {
@@ -409,7 +452,7 @@ it("denies a waiting sensitive tool when the approval dialog is closed", async (
   });
   const dialog = await screen.findByRole("region", { name: "Approve action" });
   fireEvent.click(within(dialog).getByRole("button", { name: "Not now" }));
-  await expect(result).resolves.toEqual({
+  await expect(result).resolves.toMatchObject({
     error: "Cancelled — the user did not approve this action.",
   });
   expect(

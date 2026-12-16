@@ -94,12 +94,12 @@ function GatewayRow({ id }: { id: WebhookId }) {
         )}
       </div>
       {!on && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 sm:pl-[52px]">
+        <div className="mt-3 flex flex-wrap items-center gap-2 sm:ps-[52px]">
           <ChannelOAuthButton label={profile.label} auth={auth} />
           <Link className="btn-ghost" to={`/integrations/${id}`}>Setup guide</Link>
         </div>
       )}
-      {error && <p role="status" className="mt-2 text-[13px] leading-relaxed text-danger sm:pl-[52px]">{error}</p>}
+      {error && <p role="status" className="mt-2 text-[13px] leading-relaxed text-danger sm:ps-[52px]">{error}</p>}
     </div>
   );
 }

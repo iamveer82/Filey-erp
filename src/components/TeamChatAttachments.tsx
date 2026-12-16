@@ -128,7 +128,7 @@ export function TeamMessageAttachment({ attachment }: { attachment: TeamAttachme
     <div className="mt-2 max-w-sm rounded-xl border border-border bg-background p-2">
       <div className="flex min-w-0 items-center gap-2">
         <button
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left hover:bg-muted"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-start hover:bg-muted"
           disabled={busy}
           onClick={() => void open(false)}
           aria-label={`${image ? "Preview" : "Download"} ${attachment.name}`}
@@ -166,7 +166,7 @@ export function TeamMessageAttachment({ attachment }: { attachment: TeamAttachme
             className="max-h-72 w-full rounded-lg object-contain"
           />
           <button
-            className="btn-ghost absolute right-1 top-1 h-8 w-8 bg-background p-0"
+            className="btn-ghost absolute end-1 top-1 h-8 w-8 bg-background p-0"
             aria-label={`Close preview ${attachment.name}`}
             onClick={() => setPreview("")}
           >

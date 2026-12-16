@@ -142,7 +142,7 @@ export function DonutChart({ data, valueFormatter = v => v.toLocaleString(), cen
         {data.map((d, i) => (
           <li key={d.key}>
             <button type="button" onClick={() => setActive(d.key)}
-              className={cn("flex w-full items-center gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-hover", i === index && "bg-muted")}>
+              className={cn("flex w-full items-center gap-2 rounded-md px-2 py-1 text-start transition-colors hover:bg-hover", i === index && "bg-muted")}>
               <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: d.color }} />
               <span className="flex-1 truncate text-foreground">{d.label}</span>
               <span className="tabular-nums text-muted-foreground">{valueFormatter(d.value)}{total ? ` · ${Math.round((d.value / total) * 100)}%` : ""}</span>

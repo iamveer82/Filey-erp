@@ -22,6 +22,7 @@ import {
   replyWa,
   sendWa,
   sendWaFile,
+  sendWaPoll,
   type WaMessage,
   type WaVoice,
 } from "./waBridge";
@@ -30,7 +31,8 @@ import { whatsappContext } from "./agentSessions";
 import { clearAgentProgress } from "./agentRunState";
 import { stopAgentComputer } from "./agentComputer";
 import { agentStorageScope, AGENT_STORAGE_EVENT } from "./agentStorage";
-import { runRemoteAgentTurn, clearRemoteAgentTurns, clearRemoteAgentConversation, steerRemoteAgentTurn } from "./remoteAgentTurn";
+import { runRemoteAgentTurn, clearRemoteAgentTurns, clearRemoteAgentConversation, steerRemoteAgentTurn, approvalText, dropRemoteApprovals } from "./remoteAgentTurn";
+import { answerDeskAsk, setPhoneAsk } from "./agentApprovals";
 
 /** Every message Filey sends on WhatsApp opens with this line, so an answer is
  *  recognisable in a self-chat. WhatsApp has no native underline; a short
@@ -137,6 +139,35 @@ export function isOwnerNumber(
   return [me, ownerNumber].some((c) => !!num(c) && num(c) === f);
 }
 
+/** When a card from Filey's own chat was last asked here as a poll. The bridge counts a vote only
+ *  on its latest poll, so a WhatsApp poll (or any typed message, which closes it) resets this. */
+let deskPollAt = 0;
+const POLL_MS = 15 * 60_000;
+const VOTE_YES = /^(yes|y|ok|okay|approve|send( it)?|go ahead)[.!\s]*$/i;
+const VOTE_NO = /^(no|n|cancel|not now|don.?t( send)?)[.!\s]*$/i;
+
+/** Ask the owner on WhatsApp about a card waiting in Filey's own chat, so a tap there answers it. */
+async function askDeskCardOnWhatsApp(question: string): Promise<void> {
+  const scope = agentStorageScope();
+  const st = await bridgeState().catch(() => null);
+  if (!scope || !st || st.state !== "connected" || !st.sessionId) return;
+  const owner = num(getBridgeConfig().ownerNumber) || num(st.me);
+  if (!owner) return;
+  const to = `${owner}@s.whatsapp.net`;
+  // WhatsApp poll questions stop at 255 characters: a longer one goes in a message above it.
+  const long = question.length > 250;
+  try {
+    if (long) await sendWa(to, waFormat(`Filey on your computer is asking:\n${question}`), st.sessionId);
+    const poll = long ? "Approve this?" : question;
+    if (!(await sendWaPoll(to, poll, st.sessionId)) || scope !== agentStorageScope()) return;
+    deskPollAt = Date.now();
+    dropRemoteApprovals(scope, "whatsapp");
+    waLogAdd({ dir: "out", from: owner, text: `[Poll] ${poll} Yes / No` }, scope);
+  } catch {
+    log.warn("whatsapp", "couldn't ask the waiting approval on WhatsApp; it is still in Filey");
+  }
+}
+
 async function isOwnerSender(from: string, session: string): Promise<boolean> {
   try {
     if (!session || !agentStorageScope()) return false;
@@ -154,6 +185,7 @@ async function isOwnerSender(from: string, session: string): Promise<boolean> {
 export function startWaAgent(): void {
   if (started || !hasDesktop) return;
   started = true;
+  setPhoneAsk(question => void askDeskCardOnWhatsApp(question));
   let lastScope = agentStorageScope();
   window.addEventListener(AGENT_STORAGE_EVENT, () => {
     const scope = agentStorageScope();
@@ -243,6 +275,22 @@ async function enqueueOwner(
     await ack("");
     return;
   }
+  // A Yes or No (a poll tap arrives as one) answers the card waiting in Filey's own chat first.
+  const words = m.text?.trim() ?? "";
+  const yes = VOTE_YES.test(words);
+  if (yes || VOTE_NO.test(words)) {
+    if (answerDeskAsk(yes)) {
+      deskPollAt = 0;
+      await ack(waFormat(yes ? "Approved. Filey is doing it on your computer now." : "No problem, I won't do it."));
+      return;
+    }
+    if (deskPollAt && Date.now() - deskPollAt < POLL_MS) {
+      deskPollAt = 0;
+      await ack(waFormat("That one was already answered in Filey."));
+      return;
+    }
+  }
+  deskPollAt = 0;
   const owned = m.text ? agentCommand(m.text) : null;
   if (owned?.kind === "reply" && /^\/(memory|forget|persona|skills)\b/i.test(m.text!.trim())) {
     if (scope === agentStorageScope()) await ack(waFormat(owned.text));
@@ -281,7 +329,7 @@ async function enqueueOwner(
     const text = command === "/new" ? "New conversation started. I still have a short recap of our last chat, plus your saved preferences and skills."
       : command === "/stop" ? "WhatsApp tasks stopped, the queue cleared and pending approvals cleared. An action already submitted may have completed; check before repeating it."
       : command === "/status" ? `Filey is connected. AI ${aiReady() ? "is ready" : "needs setup in Settings"}. ${queued ? `${queued} task(s) running or queued; /queue lists them.` : "Nothing running."}`
-      : "Send a task, question or voice note. Send more while I work and I'll add it to the current task; /queue <task> lines one up for after it and /queue lists the line. /status checks readiness, /stop cancels tasks and clears the queue, /new starts fresh context. /memory, /persona and /skills show what the agent keeps. Reply YES only to an exact action proposal you want to approve.";
+      : "Send a task, question or voice note. Send more while I work and I'll add it to the current task; /queue <task> lines one up for after it and /queue lists the line. /status checks readiness, /stop cancels tasks and clears the queue, /new starts fresh context. /memory, /persona and /skills show what the agent keeps. When I need your OK I send a Yes/No poll; tap Yes to approve (or reply YES).";
     if (scope === agentStorageScope()) await ack(waFormat(text + stopWarning));
     return;
   }
@@ -552,9 +600,22 @@ async function handle(m: WaMessage, opts: { voice?: boolean; deadline?: number; 
         deliveries.push(`I couldn't confirm ${file.name} went through. Check this chat before asking again; the file is still saved.`);
       }
     }
-    const text = reply + (deliveries.length ? `\n\n${deliveries.join("\n")}` : "");
+    // WhatsApp poll questions stop at 255 characters: a longer one goes in the text above the poll.
+    const long = !!result.approval && result.approval.length > 250;
+    const text = reply + (long ? `\n\n${result.approval}` : "") + (deliveries.length ? `\n\n${deliveries.join("\n")}` : "");
     if (!(await answer(text))) return;
     result.delivered(text);
+    if (result.approval && scope === agentStorageScope() && epoch === generation && !opts.signal?.aborted) {
+      const question = long ? "Approve this?" : result.approval;
+      try {
+        if (!(await sendWaPoll(recipient, question, m.bridgeSession))) throw new Error("No message ID was returned");
+        deskPollAt = 0;
+        waLogAdd({ dir: "out", from: m.from, text: `[Poll] ${question} Yes / No` }, scope);
+      } catch {
+        // A typed YES still approves when the poll can't be shown.
+        await sendWa(recipient, waFormat(approvalText(result.approval)), m.bridgeSession).catch(() => {});
+      }
+    }
 
     // Spoken reply for spoken input: TTS → mp3 on disk → audio message.
     // Best-effort — the text answer above already stands on its own.

@@ -1288,7 +1288,7 @@ function Editor({
     const el = exportRef.current || poRef.current;
     try {
       if (el) await downloadElementAsPdf(el, form.po_number || "po");
-      else window.print();
+      else throw new Error("the preview is not ready yet. Try again in a moment.");
     } catch (error) {
       toast.error(`Could not export purchase order: ${errMsg(error)}`);
     }
@@ -1325,6 +1325,9 @@ function Editor({
       doc_title: form.doc_title,
       number: form.po_number,
       logo: form.logo,
+      // The Branding "Logo" switch. Without it the company logo, refilled on
+      // every open, showed even after the user removed or switched it off.
+      show_logo: !!form.show_logo,
       seller_name: form.seller_name,
       tax_country_code: form.tax_country_code,
       seller_address: form.seller_address,
@@ -1673,7 +1676,7 @@ function Editor({
                         form.unit_price_formula ? null : { a: "", b: "unit_price" }
                       )
                     }
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                    className={`relative inline-flex h-5 w-9 items-center rounded-full rtl:-scale-x-100 transition-colors ${
                       form.unit_price_formula ? "bg-primary-400" : "bg-brand-200"
                     }`}
                   >
@@ -1711,15 +1714,15 @@ function Editor({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[800px] text-sm [&_th]:whitespace-nowrap">
                   <thead>
-                    <tr className="text-left text-xs font-semibold text-brand-500">
-                      <th className="py-2 pr-2 w-6">#</th>
+                    <tr className="text-start text-xs font-semibold text-brand-500">
+                      <th className="py-2 pe-2 w-6">#</th>
                       <th className="py-2 px-2">Description</th>
-                      <th className="py-2 px-2 w-24 text-right">Qty</th>
-                      <th className="py-2 px-2 w-24 text-right">Unit</th>
+                      <th className="py-2 px-2 w-24 text-end">Qty</th>
+                      <th className="py-2 px-2 w-24 text-end">Unit</th>
                       {form.customColumns.map((col, idx) => (
                         <th
                           key={col.key}
-                          className="py-2 px-2 text-right group relative cursor-grab active:cursor-grabbing"
+                          className="py-2 px-2 text-end group relative cursor-grab active:cursor-grabbing"
                           draggable
                           onDragStart={(e) => {
                             e.dataTransfer.setData("text/plain", col.key);
@@ -1746,7 +1749,7 @@ function Editor({
                         >
                           <span className="text-[10px]">{col.label}</span>
                           <button
-                            className="ml-1 opacity-0 group-hover:opacity-100 text-brand-400 hover:text-danger inline cursor-pointer transition-colors"
+                            className="ms-1 opacity-0 group-hover:opacity-100 text-brand-400 hover:text-danger inline cursor-pointer transition-colors"
                             onClick={(e) => {
                               e.stopPropagation();
                               removeCustomColumn(col.key);
@@ -1758,21 +1761,21 @@ function Editor({
                           </button>
                         </th>
                       ))}
-                      <th className="py-2 px-2 w-32 text-right">Unit Cost</th>
+                      <th className="py-2 px-2 w-32 text-end">Unit Cost</th>
                       {(form.tax_rate || 0) > 0 && (
-                        <th className="py-2 px-2 w-24 text-right">{taxRegimeFor(form.currency, form.tax_country_code).taxLabel}</th>
+                        <th className="py-2 px-2 w-24 text-end">{taxRegimeFor(form.currency, form.tax_country_code).taxLabel}</th>
                       )}
-                      <th className="py-2 px-2 w-28 text-right">Amount</th>
+                      <th className="py-2 px-2 w-28 text-end">Amount</th>
                       <th className="w-8" />
                     </tr>
                   </thead>
                   <tbody>
                     {form.items.map((it, i) => (
                       <tr key={i} className="border-t border-brand-100">
-                        <td className="py-2 pr-2 text-brand-500">
+                        <td className="py-2 pe-2 text-brand-500">
                           {i + 1}
                           {it.pageBreakBefore && i > 0 && (
-                            <span className="ml-1 text-[10px] text-primary-700 font-medium">↳ new page</span>
+                            <span className="ms-1 text-[10px] text-primary-700 font-medium">↳ new page</span>
                           )}
                         </td>
                         <td className="py-2 px-2">
@@ -1786,7 +1789,7 @@ function Editor({
                         <td className="py-2 px-2">
                           <input
                             type="number"
-                            className="input text-right !px-2"
+                            className="input text-end !px-2"
                             value={it.quantity || ""}
                             placeholder="0"
                             onChange={(e) => setItem(i, { quantity: numInput(e.target.value) })}
@@ -1794,7 +1797,7 @@ function Editor({
                         </td>
                         <td className="py-2 px-2">
                           <input
-                            className="input text-right !px-2"
+                            className="input text-end !px-2"
                             placeholder="pcs"
                             value={it.unit || ""}
                             list="unit-suggestions"
@@ -1804,7 +1807,7 @@ function Editor({
                         {form.customColumns.map((col) => (
                           <td key={col.key} className="py-2 px-2">
                             <input
-                              className="input text-right !px-2 !py-1 text-xs"
+                              className="input text-end !px-2 !py-1 text-xs"
                               placeholder={col.label}
                               value={it.custom?.[col.key] || ""}
                               onChange={(e) => setItemCustom(i, col.key, e.target.value)}
@@ -1814,7 +1817,7 @@ function Editor({
                         <td className="py-2 px-2">
                           <input
                             type="number"
-                            className={`input text-right !px-2 ${
+                            className={`input text-end !px-2 ${
                               form.unit_price_formula?.a ? "bg-brand-50/50" : ""
                             }`}
                             placeholder="0"
@@ -1823,7 +1826,7 @@ function Editor({
                           />
                         </td>
                         {(form.tax_rate || 0) > 0 && (
-                          <td className="py-2 px-2 text-right text-brand-500">
+                          <td className="py-2 px-2 text-end text-brand-500">
                             {money(
                               (docLineAmount(toDocItem(it), form.unit_price_formula) *
                                 (form.tax_rate || 0)) /
@@ -1835,7 +1838,7 @@ function Editor({
                             </span>
                           </td>
                         )}
-                        <td className="py-2 px-2 text-right font-medium text-ink">
+                        <td className="py-2 px-2 text-end font-medium text-ink">
                           {money(docLineAmount(toDocItem(it), form.unit_price_formula), form.currency || "AED")}
                         </td>
                         <td className="py-2">
@@ -1881,7 +1884,7 @@ function Editor({
 
               {form.customColumns.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 mt-2 text-xs text-brand-500">
-                  <span className="mr-1">Custom fields (drag to reorder):</span>
+                  <span className="me-1">Custom fields (drag to reorder):</span>
                   {form.customColumns.map((col, idx) => (
                     <span
                       key={col.key}
@@ -1912,7 +1915,7 @@ function Editor({
                     >
                       <span className="font-medium text-xs text-ink">{col.label}</span>
                       <button
-                        className="text-brand-400 hover:text-danger ml-0.5 cursor-pointer transition-colors"
+                        className="text-brand-400 hover:text-danger ms-0.5 cursor-pointer transition-colors"
                         onClick={(e) => {
                           e.stopPropagation();
                           removeCustomColumn(col.key);
@@ -2065,7 +2068,7 @@ function Editor({
                         alt="logo"
                         className="h-12 w-12 object-contain border border-brand-200 rounded-xl bg-white"
                       />
-                      <button className="btn-ghost text-xs" onClick={() => set("logo", null as any)}>
+                      <button className="btn-ghost text-xs" onClick={() => setForm({ ...form, logo: null as any, show_logo: false })}>
                         <X size={13} /> Remove
                       </button>
                     </div>
@@ -2233,7 +2236,7 @@ function Editor({
             aria-hidden
             data-no-i18n
             dir="ltr"
-            className="fixed left-[-99999px] top-0 pointer-events-none"
+            className="fixed start-[-99999px] top-0 pointer-events-none"
             style={{ width: 794, background: "#fff" }}
           >
             {exportPages.map((group, gi) => {
@@ -2302,7 +2305,7 @@ function Editor({
               <span className="text-xs text-muted-foreground tabular-nums">Page {viewPage} of {viewPageCount}</span>
               <button className="btn-ghost" disabled={viewPage >= viewPageCount} onClick={() => setViewPage(p => Math.min(viewPageCount, p + 1))} aria-label="Next preview page">Next</button>
             </div>}
-              <button className="btn-ghost ml-auto" onClick={downloadPdf}><Download size={15} /> Download PDF</button>
+              <button className="btn-ghost ms-auto" onClick={downloadPdf}><Download size={15} /> Download PDF</button>
             </div>
             <FitPreview baseWidth={794} zoom={100} zoomable>
                   <div data-no-i18n dir="ltr" style={{ position: "relative", minHeight: 1027 }}>
@@ -2370,7 +2373,7 @@ function InventoryImportModal({
           <button
             key={p.id}
             onClick={() => onPick(p)}
-            className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-brand-50 dark:hover:bg-white/5 cursor-pointer text-left transition-colors"
+            className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-brand-50 dark:hover:bg-white/5 cursor-pointer text-start transition-colors"
           >
             <div className="min-w-0">
               <p className="text-sm font-medium text-ink truncate">{p.name}</p>
@@ -2602,9 +2605,9 @@ function PoPaymentsModal({
         <table className="w-full text-sm">
           <thead>
             <tr className="text-xs font-semibold text-brand-400 border-b border-brand-100">
-              <th className="py-2 text-left">Date</th>
-              <th className="py-2 text-right">Amount</th>
-              <th className="py-2 text-left">Method</th>
+              <th className="py-2 text-start">Date</th>
+              <th className="py-2 text-end">Amount</th>
+              <th className="py-2 text-start">Method</th>
               <th className="py-2 w-8" />
             </tr>
           </thead>
@@ -2612,7 +2615,7 @@ function PoPaymentsModal({
             {rows.map((p) => (
               <tr key={p.id} className="border-b border-brand-50">
                 <td className="py-2">{fmtDate(p.paid_at)}</td>
-                <td className="py-2 text-right font-semibold tabular-nums">{money(p.amount, ccy)}</td>
+                <td className="py-2 text-end font-semibold tabular-nums">{money(p.amount, ccy)}</td>
                 <td className="py-2 capitalize">{p.method || "—"}</td>
                 <td className="py-2">
                   <button

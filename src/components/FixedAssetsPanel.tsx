@@ -115,7 +115,7 @@ export default function FixedAssetsPanel({ onPosted }: { onPosted: () => void })
             render: (r) => (
               <span>
                 <span className="font-medium text-ink">{r.name}</span>
-                <span className="ml-2 text-xs text-muted">{r.category}</span>
+                <span className="ms-2 text-xs text-muted">{r.category}</span>
               </span>
             ) },
           { key: "bought", label: "Bought", sortValue: (r) => r.purchase_date, render: (r) => fmtDate(r.purchase_date) },

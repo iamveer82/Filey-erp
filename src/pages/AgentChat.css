@@ -30,7 +30,7 @@
 .filey-chat-icon:disabled { opacity: .4; cursor: not-allowed; }
 .filey-chat-icon[aria-expanded="true"] { background: hsl(var(--hover)); color: hsl(var(--foreground)); }
 .filey-chat-jump { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); }
-.filey-reply-copy { width: 32px; height: 32px; color: hsl(var(--muted-foreground)); margin-left: -8px; }
+.filey-reply-copy { width: 32px; height: 32px; color: hsl(var(--muted-foreground)); margin-inline-start: -8px; }
 .filey-composer-dock { flex-shrink: 0; margin-top: auto; padding: 8px 28px 18px; }
 .filey-composer { padding: 6px 6px 6px 8px; border: 1px solid hsl(var(--border) / .8); border-radius: 28px; background: hsl(var(--card)); box-shadow: 0 10px 30px hsl(var(--foreground) / .04); transition: border-color 150ms ease-out, box-shadow 150ms ease-out; }
 .filey-composer:focus-within { border-color: hsl(var(--foreground) / .25); box-shadow: 0 12px 34px hsl(var(--foreground) / .06); }
@@ -41,7 +41,7 @@
   .filey-composer-input { field-sizing: content; height: auto !important; }
 }
 .filey-composer-actions, .filey-composer-models { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.filey-composer-models { margin-left: auto; }
+.filey-composer-models { margin-inline-start: auto; }
 .filey-composer .composer-control { min-height: 40px; flex-shrink: 0; }
 .filey-composer .composer-effort { flex-shrink: 1; }
 .filey-touch-hint { display: none; }
@@ -125,7 +125,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 3px 10px;
-  text-align: left;
+  text-align: start;
 }
 .filey-terminal-suggest button[aria-selected="true"],
 .filey-terminal-suggest button:hover { background: rgba(255, 255, 255, .06); }
@@ -176,7 +176,7 @@
   border-top: 1px solid hsl(var(--border));
   font-size: 15px;
   color: hsl(var(--foreground));
-  text-align: left;
+  text-align: start;
 }
 .filey-approval-details {
   display: grid;
@@ -188,6 +188,61 @@
   border-radius: 12px;
   background: hsl(var(--muted));
   font-size: 12px;
+}
+/* A message as its reader will get it: who, the text, the file. */
+.filey-approval-to {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+  text-align: start;
+}
+.filey-approval-to > span:first-child { flex: 1; }
+.filey-approval-subject {
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  overflow-wrap: anywhere;
+}
+.filey-approval-body {
+  margin-top: 8px;
+  max-height: 18rem;
+  overflow: auto;
+  font-size: 17px;
+  line-height: 1.45;
+  color: hsl(var(--foreground));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.filey-approval-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  font-size: 15px;
+  color: hsl(var(--foreground));
+}
+.filey-approval-file-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 8px;
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+}
+.filey-approval-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
 }
 .filey-approval-approve,
 .filey-approval-decline {
@@ -203,13 +258,11 @@
   transition: opacity .15s ease, background-color .15s ease;
 }
 .filey-approval-approve {
-  margin-top: 6px;
   background: hsl(var(--foreground));
   color: hsl(var(--background));
 }
 .filey-approval-approve:hover:not(:disabled) { opacity: .88; }
 .filey-approval-decline {
-  margin-top: 8px;
   border: 1px solid hsl(var(--border));
   background: transparent;
   color: hsl(var(--foreground));

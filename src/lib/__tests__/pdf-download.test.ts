@@ -4,12 +4,12 @@ import { downloadFile, downloadElementAsPdf } from "../pdfTools";
 
 const save = vi.hoisted(() => vi.fn());
 vi.mock("../localPaths", () => ({ hasTauri: true, saveBytes: save }));
-vi.mock("html-to-image", () => ({
-  toPng: async () => "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfusAAAAASUVORK5CYII=",
-}));
+const toPng = vi.hoisted(() => vi.fn());
+vi.mock("html-to-image", () => ({ toPng }));
 
 beforeEach(() => {
   save.mockReset();
+  toPng.mockReset().mockResolvedValue("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jfusAAAAASUVORK5CYII=");
   Object.defineProperty(document, "fonts", { configurable: true, value: { ready: Promise.resolve() } });
 });
 
@@ -37,6 +37,20 @@ it("propagates cancel through DOM PDF export without treating it as a recorded o
     const pdf = await PDFDocument.load(save.mock.calls[0][1]);
     expect(pdf.getPageCount()).toBe(1);
     expect(print).not.toHaveBeenCalled();
+  } finally {
+    print.mockRestore();
+  }
+});
+
+it("reports a failed capture instead of opening the print dialog", async () => {
+  const print = vi.spyOn(window, "print").mockImplementation(() => {});
+  toPng.mockRejectedValue(new Event("error"));
+  const sheet = document.createElement("div");
+  sheet.textContent = "Purchase order";
+  try {
+    await expect(downloadElementAsPdf(sheet, "po")).rejects.toThrow("a picture in the document could not be loaded");
+    expect(print).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
   } finally {
     print.mockRestore();
   }

@@ -72,7 +72,7 @@ export default function ColorPicker({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 z-40 w-[248px] rounded-xl border border-brand-200 bg-white p-3">
+        <div className="absolute end-0 top-11 z-40 w-[248px] rounded-xl border border-brand-200 bg-white p-3">
           <Saturation
             hsva={hsva}
             onChange={(c) => onChange(hsvaToHex(c))}

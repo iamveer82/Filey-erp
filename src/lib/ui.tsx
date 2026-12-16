@@ -185,7 +185,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       {children}
 
       {/* toasts */}
-      <div className="fixed top-4 left-4 right-4 z-[100] flex flex-col gap-2 max-w-sm sm:left-auto">
+      <div className="fixed top-4 start-4 end-4 z-[100] flex flex-col gap-2 max-w-sm sm:start-auto">
         {toasts.map((t) => {
           const clickable = !!t.to;
           const message = <>{t.title && <span className="block text-foreground font-medium">{t.title}</span>}<span className="block text-foreground/90 font-normal break-words [overflow-wrap:anywhere]">{t.message}</span></>;
@@ -212,7 +212,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
                   e.stopPropagation();
                   dismiss(t.id);
                 }}
-                className="-my-1 ml-auto grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-hover cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+                className="-my-1 ms-auto grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-hover cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
               >
                 <X size={14} />
               </button>

@@ -129,7 +129,7 @@ export default function BrowserPanel() {
   };
   return <>
     {state.open && <div role="separator" tabIndex={0} aria-label="Resize browser panel" aria-orientation="vertical" aria-controls="filey-browser-panel" aria-valuemin={320} aria-valuemax={maxWidth} aria-valuenow={Math.min(maxWidth, panelWidth ?? measuredWidth)} aria-valuetext={`${Math.min(maxWidth, panelWidth ?? measuredWidth)} pixels`} title="Drag to resize · Arrow keys to adjust · Enter to collapse"
-      className="filey-browser-resizer relative z-30 hidden w-3 shrink-0 touch-none select-none cursor-col-resize items-center justify-center border-l border-border bg-background outline-none hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:flex"
+      className="filey-browser-resizer relative z-30 hidden w-3 shrink-0 touch-none select-none cursor-col-resize items-center justify-center border-s border-border bg-background outline-none hover:bg-hover focus-visible:bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring xl:flex"
       onPointerDown={event => {
         if (event.button !== 0) return;
         event.preventDefault(); event.currentTarget.focus();
@@ -155,7 +155,7 @@ export default function BrowserPanel() {
     className={state.open ? `filey-browser-panel absolute inset-0 z-30 flex min-h-0 min-w-0 flex-col bg-background xl:relative xl:inset-auto xl:z-auto xl:shrink-0${agentWorking ? " filey-agent-working" : ""}` : "hidden"}>
     <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
       <Globe size={16} className="shrink-0 text-muted-foreground" /><span className="text-[13px] font-medium">{state.agentId ? "Agent browser" : "Browser"}</span>
-      <span className={agentWorking ? "ml-auto text-xs font-medium text-sky-600 dark:text-sky-400" : "ml-auto text-xs text-muted-foreground"}>{agentWorking ? "Filey AI is working · Esc to take over" : state.paused ? "Your control" : state.tabs.length ? `${state.tabs.length} ${state.tabs.length === 1 ? "tab" : "tabs"}` : ""}</span>
+      <span className={agentWorking ? "ms-auto text-xs font-medium text-sky-600 dark:text-sky-400" : "ms-auto text-xs text-muted-foreground"}>{agentWorking ? "Filey AI is working · Esc to take over" : state.paused ? "Your control" : state.tabs.length ? `${state.tabs.length} ${state.tabs.length === 1 ? "tab" : "tabs"}` : ""}</span>
       {supported && state.tabs.length > 0 && <>
         <button type="button" className="btn-ghost w-9 !px-0" onClick={() => void takeOver()} aria-label={state.paused ? "Resume agent" : "Take over browser"} title={state.paused ? "Resume agent" : "Take over browser"}>{state.paused ? <Play size={15} /> : <Hand size={15} />}</button>
         <button type="button" className="btn-ghost w-9 !px-0" onClick={() => void stopWork()} aria-label="Stop browser work" title="Stop browser work"><Square size={13} /></button>
@@ -164,7 +164,7 @@ export default function BrowserPanel() {
     </div>
     {state.tabs.length > 0 && <div role="tablist" aria-label="Browser tabs" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-2 py-1.5">
       {state.tabs.map(tab => <div key={tab.id} className={`flex max-w-[192px] shrink-0 items-center rounded-lg ${tab.id === state.activeId ? "bg-hover" : ""}`}>
-        <button type="button" role="tab" aria-selected={tab.id === state.activeId} disabled={busy} onClick={() => void act({ action: "focus", tab_id: tab.id })} className="min-w-0 truncate py-2 pl-2.5 pr-1 text-xs" title={tab.title}>{tab.title || "Website"}</button>
+        <button type="button" role="tab" aria-selected={tab.id === state.activeId} disabled={busy} onClick={() => void act({ action: "focus", tab_id: tab.id })} className="min-w-0 truncate py-2 ps-2.5 pe-1 text-xs" title={tab.title}>{tab.title || "Website"}</button>
         <button type="button" disabled={busy} onClick={() => void act({ action: "close", tab_id: tab.id })} aria-label={`Close ${tab.title || "website"}`} className="shrink-0 rounded-full p-1.5 hover:bg-background"><X size={12} /></button>
       </div>)}
       <button type="button" disabled={busy || state.tabs.length >= 8} onClick={() => { newBrowserPanelTab(); setAddress(""); host.current?.closest("aside")?.querySelector<HTMLInputElement>('input')?.focus(); }} className="rounded-full px-2 hover:bg-hover" aria-label="New browser tab" title="New tab"><Plus size={14} /></button>
@@ -178,7 +178,7 @@ export default function BrowserPanel() {
     </form>
     {error && <p role="alert" className="shrink-0 border-b border-border px-4 py-3 text-xs text-danger">{error}</p>}
     {selected?.warning && <p role="status" className="shrink-0 border-b border-border px-4 py-2 text-xs text-muted-foreground">{selected.warning}</p>}
-    {selected?.blockedPopupUrl && <button type="button" disabled={busy} onClick={() => void act({ action: "open", url: selected.blockedPopupUrl! })} className="shrink-0 truncate px-4 py-2 text-left text-xs underline" title={selected.blockedPopupUrl}>Open requested link: {selected.blockedPopupUrl}</button>}
+    {selected?.blockedPopupUrl && <button type="button" disabled={busy} onClick={() => void act({ action: "open", url: selected.blockedPopupUrl! })} className="shrink-0 truncate px-4 py-2 text-start text-xs underline" title={selected.blockedPopupUrl}>Open requested link: {selected.blockedPopupUrl}</button>}
     <div ref={host} className="relative min-h-0 flex-1 bg-card">
       {!selected && <div className="flex h-full flex-col items-center justify-center px-6 pb-12 text-center">
         <Globe size={28} strokeWidth={1.25} className="mb-5 text-muted-foreground" />

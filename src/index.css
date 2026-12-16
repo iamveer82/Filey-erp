@@ -1095,3 +1095,9 @@
   #filey-print-sheet, #filey-print-sheet * { visibility: visible !important; }
   #filey-print-sheet img { display: block; width: 100%; break-after: page; }
 }
+
+/* Arabic reads right to left, so arrows that mean back / next point the other way.
+   A rotated chevron (an open section) already points down and is left alone. */
+[dir="rtl"] :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-chevrons-left, .lucide-chevrons-right, .lucide-arrow-left, .lucide-arrow-right):not([class*="rotate-"]) {
+  transform: scaleX(-1);
+}

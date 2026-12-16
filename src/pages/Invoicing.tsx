@@ -1214,7 +1214,7 @@ export default function Invoicing({ mode = "sales" }: { mode?: DocMode } = {}) {
           <div className="flex flex-wrap gap-2">
             {company && companyCountry(company) === "IN" && <Link className="btn-ghost" to="/reports?tab=gst"><Landmark size={16} /> GST returns</Link>}
             {company && companyCountry(company) === "IN" && !isPurchase && <button className="btn-ghost" onClick={() => setPayCheckOpen(true)} title="Match UPI payments in bank alerts to unpaid invoices">
-              <BadgeIndianRupee size={16} /> Payment check{paymentsWaiting > 0 && <span className="ml-1 rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{paymentsWaiting}</span>}</button>}
+              <BadgeIndianRupee size={16} /> Payment check{paymentsWaiting > 0 && <span className="ms-1 rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{paymentsWaiting}</span>}</button>}
             <button className="btn-ghost" disabled={!company} onClick={() => setImportOpen(true)}><FileCode size={16} /> {isPurchase ? "Import supplier invoice" : "Import invoices"}</button>
             <button className="btn-ghost" onClick={() => setScanOpen(true)}>
               <Sparkles size={16} /> Scan with AI
@@ -1515,7 +1515,7 @@ export default function Invoicing({ mode = "sales" }: { mode?: DocMode } = {}) {
             label: "Total",
             sortValue: (d) => d.total,
             render: (d) => (
-              <span className="font-medium block text-right whitespace-nowrap">
+              <span className="font-medium block text-end whitespace-nowrap">
                 {money(d.total, d.currency || "AED")}
               </span>
             ),
@@ -1902,7 +1902,7 @@ function InventoryImportModal({
           <button
             key={p.id}
             onClick={() => onPick(p)}
-            className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-brand-50 dark:hover:bg-white/5 cursor-pointer text-left transition-colors"
+            className="w-full flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-brand-50 dark:hover:bg-white/5 cursor-pointer text-start transition-colors"
           >
             <div className="min-w-0">
               <p className="text-sm font-medium text-ink truncate">{p.name}</p>
@@ -3088,7 +3088,7 @@ function Editor({
             <div role="group" aria-label="Invoice line controls" className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-2">
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 {taxRegimeFor(form.currency, form.tax_country_code).taxLabel} %
-                <input data-einvoice-field="tax_rate" aria-label="Document tax rate percent" type="number" min="0" max="100" className="input w-16 text-right" value={form.tax_rate} onChange={(e) => set("tax_rate", Math.min(100, Math.max(0, numInput(e.target.value))))} />
+                <input data-einvoice-field="tax_rate" aria-label="Document tax rate percent" type="number" min="0" max="100" className="input w-16 text-end" value={form.tax_rate} onChange={(e) => set("tax_rate", Math.min(100, Math.max(0, numInput(e.target.value))))} />
               </label>
               <div className="flex min-w-0 max-w-full items-center gap-2 text-xs text-muted-foreground">
                 <span>Pricing</span>
@@ -3112,12 +3112,12 @@ function Editor({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm [&_th]:whitespace-nowrap">
                 <thead>
-                  <tr className="text-left text-xs font-semibold text-brand-500">
-                    <th className="py-2 pr-2 w-6">#</th>
+                  <tr className="text-start text-xs font-semibold text-brand-500">
+                    <th className="py-2 pe-2 w-6">#</th>
                     <th className="py-2 px-2 min-w-48">Description</th>
-                    <th className="py-2 px-2 w-24 min-w-24 text-right">Qty</th>
-                    <th className="py-2 px-2 w-24 min-w-24 text-right">Unit</th>
-                    <th hidden={!lineOptions} className="py-2 px-2 w-28 min-w-28 text-right">Calc</th>
+                    <th className="py-2 px-2 w-24 min-w-24 text-end">Qty</th>
+                    <th className="py-2 px-2 w-24 min-w-24 text-end">Unit</th>
+                    <th hidden={!lineOptions} className="py-2 px-2 w-28 min-w-28 text-end">Calc</th>
                     {((form.tax_rate || 0) > 0 || isUaeRegime(form.currency, form.tax_country_code)) && (
                       <th hidden={!lineOptions} className="py-2 px-2 w-28" title="Tax category">
                         Tax category
@@ -3126,7 +3126,7 @@ function Editor({
                     {form.customColumns.map((col, idx) => (
                       <th
                         key={col.key}
-                        className="py-2 px-2 min-w-28 text-right group relative cursor-grab active:cursor-grabbing"
+                        className="py-2 px-2 min-w-28 text-end group relative cursor-grab active:cursor-grabbing"
                         draggable
                         onDragStart={(e) => {
                           e.dataTransfer.setData("text/plain", col.key);
@@ -3155,7 +3155,7 @@ function Editor({
                       >
                         <span className="text-[10px]">{col.label}</span>
                         <button
-                          className="ml-1 opacity-0 group-hover:opacity-100 text-brand-400 hover:text-danger inline cursor-pointer transition-colors"
+                          className="ms-1 opacity-0 group-hover:opacity-100 text-brand-400 hover:text-danger inline cursor-pointer transition-colors"
                           onClick={(e) => {
                             e.stopPropagation();
                             removeCustomColumn(col.key);
@@ -3166,14 +3166,14 @@ function Editor({
                         </button>
                       </th>
                     ))}
-                    <th className="py-2 px-2 w-32 min-w-32 text-right">Unit Price</th>
-                    <th hidden={!lineOptions} className="py-2 px-2 w-20 min-w-20 text-right" title="Per-line discount %">
+                    <th className="py-2 px-2 w-32 min-w-32 text-end">Unit Price</th>
+                    <th hidden={!lineOptions} className="py-2 px-2 w-20 min-w-20 text-end" title="Per-line discount %">
                       Disc %
                     </th>
                     {(form.tax_rate || 0) > 0 && (
-                      <th className="py-2 px-2 w-24 text-right">{taxRegimeFor(form.currency, form.tax_country_code).taxLabel}</th>
+                      <th className="py-2 px-2 w-24 text-end">{taxRegimeFor(form.currency, form.tax_country_code).taxLabel}</th>
                     )}
-                    <th className="py-2 px-2 w-28 text-right">Amount</th>
+                    <th className="py-2 px-2 w-28 text-end">Amount</th>
                     <th className="w-8" />
                   </tr>
                 </thead>
@@ -3183,10 +3183,10 @@ function Editor({
                     const multiplierLabel = multiplier === "qty" ? "Quantity" : form.customColumns.find(column => column.key === multiplier)?.label;
                     return (
                     <tr key={i} className="border-t border-brand-100">
-                      <td className="py-2 pr-2 text-brand-500">
+                      <td className="py-2 pe-2 text-brand-500">
                         {i + 1}
                         {it.pageBreakBefore && i > 0 && (
-                          <span className="ml-1 text-[10px] text-primary-700 font-medium">↳ new page</span>
+                          <span className="ms-1 text-[10px] text-primary-700 font-medium">↳ new page</span>
                         )}
                       </td>
                       <td className="py-2 px-2">
@@ -3200,7 +3200,7 @@ function Editor({
                       <td className="py-2 px-2">
                         <input data-einvoice-field={`items.${i}.qty`} aria-label={"Quantity for line " + (i + 1)}
                           type="number"
-                          className="input text-right !px-2"
+                          className="input text-end !px-2"
                           value={it.qty || ""}
                           placeholder="0"
                           onChange={(e) => {
@@ -3218,7 +3218,7 @@ function Editor({
                       </td>
                       <td className="py-2 px-2">
                         <input data-einvoice-field={`items.${i}.unit`} aria-label={"Unit for line " + (i + 1)}
-                          className="input text-right !px-2"
+                          className="input text-end !px-2"
                           placeholder="pcs"
                           value={it.unit || ""}
                           list="unit-suggestions"
@@ -3292,7 +3292,7 @@ function Editor({
                         return (
                         <td key={col.key} className="py-2 px-2">
                           <input data-einvoice-field={`items.${i}.custom.${col.key}`} aria-label={col.label + " for line " + (i + 1)}
-                            className="input text-right !px-2 !py-1 text-xs"
+                            className="input text-end !px-2 !py-1 text-xs"
                             inputMode={multiplier === col.key ? "decimal" : undefined}
                             aria-invalid={invalid || undefined}
                             aria-describedby={invalid ? `invoice-measure-${i}-${col.key}` : undefined}
@@ -3306,7 +3306,7 @@ function Editor({
                       <td className="py-2 px-2">
                         <input data-einvoice-field={`items.${i}.unit_price`} aria-label={"Unit price for line " + (i + 1)}
                           type="number"
-                          className={`input text-right !px-2 ${
+                          className={`input text-end !px-2 ${
                             it.calcMode !== "manual" &&
                             form.unit_price_formula?.a &&
                             form.unit_price_formula?.b
@@ -3326,7 +3326,7 @@ function Editor({
                           type="number"
                           min="0"
                           max="100"
-                          className="input text-right !px-2"
+                          className="input text-end !px-2"
                           placeholder="0"
                           value={it.discount || ""}
                           onChange={(e) =>
@@ -3337,7 +3337,7 @@ function Editor({
                         />
                       </td>
                       {(form.tax_rate || 0) > 0 && (
-                        <td className="py-2 px-2 text-right text-brand-500">
+                        <td className="py-2 px-2 text-end text-brand-500">
                           {m(
                             (docLineAmount(it, form.unit_price_formula) *
                               lineTaxRate(it, form.tax_rate || 0)) /
@@ -3348,11 +3348,11 @@ function Editor({
                           </span>
                         </td>
                       )}
-                      <td className="py-2 px-2 text-right font-medium text-ink">
+                      <td className="py-2 px-2 text-end font-medium text-ink">
                         {it.calcMode === "manual" ? (
                           <input data-einvoice-field={`items.${i}.amount`} aria-label={"Line amount for line " + (i + 1)}
                             type="number"
-                            className="input text-right !px-2"
+                            className="input text-end !px-2"
                             placeholder="0"
                             value={it.amount || ""}
                             onChange={(e) => {
@@ -3463,7 +3463,7 @@ function Editor({
             {/* Custom column management */}
             {form.customColumns.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 mt-2 text-xs text-brand-500">
-                <span className="mr-1">Custom fields (drag to reorder):</span>
+                <span className="me-1">Custom fields (drag to reorder):</span>
                 {form.customColumns.map((col, idx) => (
                   <span
                     key={col.key}
@@ -3496,7 +3496,7 @@ function Editor({
                   >
                     <span className="font-medium text-xs text-ink">{col.label}</span>
                     <button
-                      className="text-brand-400 hover:text-danger ml-0.5 cursor-pointer transition-colors"
+                      className="text-brand-400 hover:text-danger ms-0.5 cursor-pointer transition-colors"
                       onClick={(e) => {
                         e.stopPropagation();
                         removeCustomColumn(col.key);
@@ -3805,12 +3805,12 @@ function Editor({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4" aria-label="Invoice totals">
             <span className="text-sm text-muted-foreground">{form.items.length} {form.items.length === 1 ? "item" : "items"} · {form.currency || "AED"}</span>
             <div className="grid w-full gap-x-6 gap-y-2 text-sm tabular-nums sm:flex sm:w-auto sm:flex-wrap [&>span]:flex [&>span]:items-baseline [&>span]:justify-between [&>span]:gap-2">
-              <span className="text-muted-foreground">Subtotal <strong className="ml-1 font-medium text-foreground">{m(invoiceTotals.subtotal)}</strong></span>
-              {invoiceTotals.discount > 0 && <span className="text-muted-foreground">Discount <strong className="ml-1 font-medium text-foreground">−{m(invoiceTotals.discount)}</strong></span>}
-              <span className="text-muted-foreground">{taxRegimeFor(form.currency, form.tax_country_code).taxLabel} <strong className="ml-1 font-medium text-foreground">{m(invoiceTotals.tax)}</strong></span>
-              {!!invoiceTotals.round_off && <span className="text-muted-foreground">Rounding <strong className="ml-1 font-medium text-foreground">{m(invoiceTotals.round_off)}</strong></span>}
-              <span>Total <strong className="ml-1 text-base">{m(invoiceTotals.total)}</strong></span>
-              {(Number(form.advance_applied) || 0) > 0 && <span>After advance <strong className="ml-1 text-base">{m(Math.max(0, invoiceTotals.total - Number(form.advance_applied)))}</strong></span>}
+              <span className="text-muted-foreground">Subtotal <strong className="ms-1 font-medium text-foreground">{m(invoiceTotals.subtotal)}</strong></span>
+              {invoiceTotals.discount > 0 && <span className="text-muted-foreground">Discount <strong className="ms-1 font-medium text-foreground">−{m(invoiceTotals.discount)}</strong></span>}
+              <span className="text-muted-foreground">{taxRegimeFor(form.currency, form.tax_country_code).taxLabel} <strong className="ms-1 font-medium text-foreground">{m(invoiceTotals.tax)}</strong></span>
+              {!!invoiceTotals.round_off && <span className="text-muted-foreground">Rounding <strong className="ms-1 font-medium text-foreground">{m(invoiceTotals.round_off)}</strong></span>}
+              <span>Total <strong className="ms-1 text-base">{m(invoiceTotals.total)}</strong></span>
+              {(Number(form.advance_applied) || 0) > 0 && <span>After advance <strong className="ms-1 text-base">{m(Math.max(0, invoiceTotals.total - Number(form.advance_applied)))}</strong></span>}
             </div>
           </div>
 
@@ -3951,7 +3951,7 @@ function Editor({
         aria-hidden
         data-no-i18n
         dir="ltr"
-        className="fixed left-[-99999px] top-0 pointer-events-none"
+        className="fixed start-[-99999px] top-0 pointer-events-none"
         style={{ width: 794, background: "#fff" }}
       >
         <InvoiceExportSheet

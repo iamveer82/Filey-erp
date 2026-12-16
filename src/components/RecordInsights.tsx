@@ -109,14 +109,14 @@ export default function RecordInsights<T>({
                 ...(date ? [{ label: dateLabel, rows: trend }] : []),
               ].map((table) => (
                 <div key={table.label} className="flex-1 min-w-48">
-                  <table className="w-full text-left">
-                    <caption className="text-left font-medium mb-2">
+                  <table className="w-full text-start">
+                    <caption className="text-start font-medium mb-2">
                       {table.label}
                     </caption>
                     <thead>
                       <tr>
                         <th scope="col">Group</th>
-                        <th scope="col" className="text-right">
+                        <th scope="col" className="text-end">
                           Records
                         </th>
                       </tr>
@@ -127,7 +127,7 @@ export default function RecordInsights<T>({
                           <th scope="row" className="font-normal py-1">
                             {row.name}
                           </th>
-                          <td className="text-right tabular-nums">{row.count}</td>
+                          <td className="text-end tabular-nums">{row.count}</td>
                         </tr>
                       ))}
                     </tbody>

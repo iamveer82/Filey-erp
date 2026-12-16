@@ -127,7 +127,7 @@ export default function TeamShareModal({
             aria-checked={shared}
             onClick={() => setShared((v) => !v)}
             className={cn(
-              "w-full rounded-xl border p-3.5 text-left transition-colors",
+              "w-full rounded-xl border p-3.5 text-start transition-colors",
               shared ? "border-primary-500/60 bg-primary-50 dark:bg-white/5" : "border-border"
             )}
           >
@@ -149,7 +149,7 @@ export default function TeamShareModal({
                 <span
                   className={cn(
                     "absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all",
-                    shared ? "left-[22px]" : "left-0.5"
+                    shared ? "start-[22px]" : "start-0.5"
                   )}
                 />
               </span>
@@ -177,7 +177,7 @@ export default function TeamShareModal({
                           onClick={() => toggleMember(m.user_id)}
                           disabled={shared}
                           className={cn(
-                            "w-full flex items-center gap-3 px-3.5 py-2.5 text-left transition-colors",
+                            "w-full flex items-center gap-3 px-3.5 py-2.5 text-start transition-colors",
                             shared ? "opacity-40" : "hover:bg-hover"
                           )}
                         >

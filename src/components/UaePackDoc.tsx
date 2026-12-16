@@ -10,7 +10,6 @@
 import { fmtDate, money } from "../lib/format";
 import { amountInWords } from "../lib/words";
 import { docTotals, docLineAmount, docTaxBreakdown } from "../lib/docItems";
-import { showFreePlanBranding } from "../lib/license";
 import { applyRoundOff } from "../lib/money";
 import {
   EMIRATES,
@@ -76,7 +75,7 @@ const COLUMN_SETS: Record<UaePackColumns, ColKey[]> = {
 };
 
 const colAlign = (k: ColKey): string =>
-  k === "desc" ? "text-left" : k === "vatpct" ? "text-center" : "text-right";
+  k === "desc" ? "text-start" : k === "vatpct" ? "text-center" : "text-end";
 
 interface UaePackConfig {
   titleEn: string;
@@ -566,7 +565,6 @@ export default function UaePackDoc({
   const advance = Number(form.advance_applied) || 0;
   const partyLabel = labels?.partyLabel || (cfg.table === "credit" ? "Issued To" : "Bill To");
   const grandLabel = labels?.totalLabel || cfg.totalLabel || "Total Payable";
-  const freeWatermark = showFreePlanBranding();
 
   // Notes consumed by a dedicated slot (reason/plan box, voucher "Being
   // payment of") are not repeated in the footer.
@@ -753,7 +751,7 @@ export default function UaePackDoc({
             </th>
           ))}
           {(form.customColumns || []).map((column) => (
-            <th key={column.key} scope="col" className="text-left">{column.label}</th>
+            <th key={column.key} scope="col" className="text-start">{column.label}</th>
           ))}
         </tr>
       </thead>
@@ -770,7 +768,7 @@ export default function UaePackDoc({
                 </td>
               ))}
               {(form.customColumns || []).map((column) => (
-                <td key={column.key} className="text-left">{it.custom?.[column.key] || "—"}</td>
+                <td key={column.key} className="text-start">{it.custom?.[column.key] || "—"}</td>
               ))}
             </tr>
           );
@@ -835,7 +833,7 @@ export default function UaePackDoc({
   const TotRow = ({ k, v }: { k: string; v: string }) => (
     <tr>
       <td className="py-[5px] px-2.5 border-b border-[#e3e9f0]">{k}</td>
-      <td className="py-[5px] px-2.5 border-b border-[#e3e9f0] text-right whitespace-nowrap tabular-nums">
+      <td className="py-[5px] px-2.5 border-b border-[#e3e9f0] text-end whitespace-nowrap tabular-nums">
         {v}
       </td>
     </tr>
@@ -853,7 +851,6 @@ export default function UaePackDoc({
   </div>;
   const legalNote = <div className="invoice-legal pt-2 border-t border-[#e3e9f0]">
     <p className="text-[10.8px] text-[#68798c]">{cfg.note}</p>
-    {freeWatermark && <p className="text-[9px] text-neutral-400 mt-1">Made with Filey — the free plan</p>}
   </div>;
   const inlineSummary = inlineDetails && showTotals && cfg.table !== "voucher";
   const invoiceNotes = showFooter && <div className="invoice-summary-notes">
@@ -874,21 +871,21 @@ export default function UaePackDoc({
             <table className="border-collapse">
               <thead>
                 <tr className="text-neutral-400">
-                  <th className="text-left pr-4 font-medium">Category</th>
-                  <th className="text-right pr-4 font-medium">Taxable</th>
-                  <th className="text-right pr-4 font-medium">Rate</th>
-                  <th className="text-right font-medium">VAT</th>
+                  <th className="text-start pe-4 font-medium">Category</th>
+                  <th className="text-end pe-4 font-medium">Taxable</th>
+                  <th className="text-end pe-4 font-medium">Rate</th>
+                  <th className="text-end font-medium">VAT</th>
                 </tr>
               </thead>
               <tbody>
                 {breakdown.map((b) => (
                   <tr key={b.cat}>
-                    <td className="pr-4">
+                    <td className="pe-4">
                       {b.cat} · {codeLabel(TAX_CATEGORY_CODES, b.cat)}
                     </td>
-                    <td className="text-right pr-4 tabular-nums">{m(b.taxable)}</td>
-                    <td className="text-right pr-4 tabular-nums">{b.rate}%</td>
-                    <td className="text-right tabular-nums">{m(b.tax)}</td>
+                    <td className="text-end pe-4 tabular-nums">{m(b.taxable)}</td>
+                    <td className="text-end pe-4 tabular-nums">{b.rate}%</td>
+                    <td className="text-end tabular-nums">{m(b.tax)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -940,7 +937,7 @@ export default function UaePackDoc({
               <td className="py-[5px] px-2.5 font-bold">
                 {grandLabel} ({ccy})
               </td>
-              <td className="py-[5px] px-2.5 font-bold text-right whitespace-nowrap tabular-nums">
+              <td className="py-[5px] px-2.5 font-bold text-end whitespace-nowrap tabular-nums">
                 {m(grandTotal)}
               </td>
             </tr>
@@ -998,12 +995,12 @@ export default function UaePackDoc({
         </>
       }
       meta={
-          <table className="ml-auto border-collapse text-[12.5px]">
+          <table className="ms-auto border-collapse text-[12.5px]">
             <tbody>
               {meta.map(([k, v]) => (
                 <tr key={k}>
-                  <td className="py-0.5 pl-3.5 text-right text-[#5a7189]">{k}</td>
-                  <td className="py-0.5 pl-3.5 text-right font-semibold">{v}</td>
+                  <td className="py-0.5 ps-3.5 text-end text-[#5a7189]">{k}</td>
+                  <td className="py-0.5 ps-3.5 text-end font-semibold">{v}</td>
                 </tr>
               ))}
             </tbody>

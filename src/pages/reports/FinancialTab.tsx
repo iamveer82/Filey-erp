@@ -66,8 +66,8 @@ export default function FinancialTab({ data }: { data: ReportsData }) {
             key={k.label}
             className={cn(
               "p-5 border-b lg:border-b-0 border-border",
-              i < 3 && "lg:border-r",
-              i % 2 === 0 && "sm:border-r lg:border-r"
+              i < 3 && "lg:border-e",
+              i % 2 === 0 && "sm:border-e lg:border-e"
             )}
           >
             <div className="text-[13px] text-muted-foreground">{k.label}</div>
@@ -82,7 +82,7 @@ export default function FinancialTab({ data }: { data: ReportsData }) {
       {/* P&L statement + Expense by category */}
       <div className="grid grid-cols-1 lg:grid-cols-2 border border-border rounded-xl overflow-hidden bg-card">
         {/* P&L */}
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
+        <div className="p-5 border-b lg:border-b-0 lg:border-e border-border">
           <div className="text-[14px] font-semibold text-foreground">Profit & Loss</div>
           <div className="text-[12.5px] text-muted-foreground mt-0.5">
             Current period - from account balances
@@ -176,7 +176,7 @@ export default function FinancialTab({ data }: { data: ReportsData }) {
       {/* Balance sheet + VAT return */}
       <div className="grid grid-cols-1 lg:grid-cols-2 border border-border rounded-xl overflow-hidden bg-card">
         {/* Balance sheet */}
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
+        <div className="p-5 border-b lg:border-b-0 lg:border-e border-border">
           <div className="text-[14px] font-semibold text-foreground">Balance Sheet</div>
           <div className="text-[12.5px] text-muted-foreground mt-0.5">
             Assets = Liabilities + Equity
@@ -372,12 +372,12 @@ export default function FinancialTab({ data }: { data: ReportsData }) {
         <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
-              <tr className="text-left text-muted-foreground border-b border-border">
+              <tr className="text-start text-muted-foreground border-b border-border">
                 <th className="px-5 py-2.5 font-medium text-[12px]">Code</th>
                 <th className="px-5 py-2.5 font-medium text-[12px]">Account</th>
                 <th className="px-5 py-2.5 font-medium text-[12px]">Type</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Debit</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Credit</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Debit</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Credit</th>
               </tr>
             </thead>
             <tbody>
@@ -396,10 +396,10 @@ export default function FinancialTab({ data }: { data: ReportsData }) {
                   <td className="px-5 py-3 text-muted-foreground tabular-nums">{r.code}</td>
                   <td className="px-5 py-3 text-foreground">{r.name}</td>
                   <td className="px-5 py-3 text-muted-foreground capitalize">{r.type}</td>
-                  <td className="px-5 py-3 text-right text-foreground tabular-nums">
+                  <td className="px-5 py-3 text-end text-foreground tabular-nums">
                     {r.debit > 0 ? aed(r.debit) : "—"}
                   </td>
-                  <td className="px-5 py-3 text-right text-foreground tabular-nums">
+                  <td className="px-5 py-3 text-end text-foreground tabular-nums">
                     {r.credit > 0 ? aed(r.credit) : "—"}
                   </td>
                 </tr>
@@ -411,10 +411,10 @@ export default function FinancialTab({ data }: { data: ReportsData }) {
                   <td colSpan={3} className="px-5 py-3 text-foreground">
                     Total
                   </td>
-                  <td className="px-5 py-3 text-right text-foreground tabular-nums">
+                  <td className="px-5 py-3 text-end text-foreground tabular-nums">
                     {aed(fin.trialBalance.totalDebit)}
                   </td>
-                  <td className="px-5 py-3 text-right text-foreground tabular-nums">
+                  <td className="px-5 py-3 text-end text-foreground tabular-nums">
                     {aed(fin.trialBalance.totalCredit)}
                   </td>
                 </tr>

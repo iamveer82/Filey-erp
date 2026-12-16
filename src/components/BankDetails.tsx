@@ -89,7 +89,7 @@ export function BankDetailsBlock({
   return (
     <div
       data-bank-details
-      className={`mt-4 min-w-0 break-inside-avoid border-t border-neutral-200 pt-2 text-left text-neutral-900 ${className}`}
+      className={`mt-4 min-w-0 break-inside-avoid border-t border-neutral-200 pt-2 text-start text-neutral-900 ${className}`}
     >
       <p className="mb-1 text-xs font-semibold">Bank details</p>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-[11px] leading-4">

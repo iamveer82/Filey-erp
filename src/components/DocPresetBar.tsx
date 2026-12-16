@@ -119,7 +119,7 @@ export default function DocPresetBar({
         </span>
       )}
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ms-auto flex items-center gap-2">
         <span className="max-w-[220px] truncate text-[12.5px] text-muted-foreground">
           {company?.name || "No company set"}
         </span>

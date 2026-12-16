@@ -86,7 +86,7 @@ export default function EInvoiceReview<T extends EInvoiceDoc>({ open, doc, busy,
           {GROUPS.map(item => {
             const count = issues.filter(issue => issueGroup(issue) === item.id).length;
             return <TabsTrigger key={item.id} value={item.id} disabled={busy}
-              className="min-h-20 flex-col items-start rounded-lg border border-border px-3 text-left data-[state=active]:bg-muted data-[state=active]:after:hidden">
+              className="min-h-20 flex-col items-start rounded-lg border border-border px-3 text-start data-[state=active]:bg-muted data-[state=active]:after:hidden">
               <span>{item.title}</span><Badge tone={count ? "warn" : "success"}>{count ? `${count} to review` : "Checks passed"}</Badge>
             </TabsTrigger>;
           })}

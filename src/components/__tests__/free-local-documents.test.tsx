@@ -52,10 +52,10 @@ describe("free device documents", () => {
     expect(cloud.rpc).not.toHaveBeenCalled();
   });
 
-  it.each(["minimal", "corporate", "uae-full", "uae-receipt-voucher"])("retains hosted Basic branding for %s", async (template) => {
+  it.each(["minimal", "corporate", "uae-full", "uae-receipt-voucher"])("leaves hosted Basic %s documents without Filey branding", async (template) => {
     localStorage.setItem("filey_data_mode", "cloud");
     await entitlement();
-    expect(renderToStaticMarkup(<DocView form={{ ...form, template }} />)).toContain("Made with Filey");
+    expect(renderToStaticMarkup(<DocView form={{ ...form, template }} />)).not.toContain("Made with Filey");
   });
 
   it("retains the hosted Basic invoice quota", async () => {

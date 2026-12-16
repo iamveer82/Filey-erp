@@ -106,12 +106,12 @@ export default function PaymentReview({
         {lines.map((line) => (
           <div key={line.label} className="flex justify-between gap-5 py-4 text-sm">
             <dt className="text-muted-foreground">{line.label}</dt>
-            <dd className="text-right font-medium tabular-nums">{line.value}</dd>
+            <dd className="text-end font-medium tabular-nums">{line.value}</dd>
           </div>
         ))}
         <div className="flex justify-between gap-5 py-5">
           <dt className="font-medium">Total before tax</dt>
-          <dd className="text-right text-xl font-semibold tabular-nums">{total}</dd>
+          <dd className="text-end text-xl font-semibold tabular-nums">{total}</dd>
         </div>
       </dl>
       <p className="text-sm leading-relaxed text-muted-foreground">

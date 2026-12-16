@@ -204,7 +204,7 @@ export default function EmployeeDetail() {
       >
         <ArrowLeft className="h-4 w-4" /> People
       </button>
-      {error && <div role="alert" className="mb-4 text-sm text-danger">Could not refresh employee: {error} <button className="btn-ghost ml-2" onClick={() => { void load(); }}>Retry</button></div>}
+      {error && <div role="alert" className="mb-4 text-sm text-danger">Could not refresh employee: {error} <button className="btn-ghost ms-2" onClick={() => { void load(); }}>Retry</button></div>}
 
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -272,12 +272,12 @@ export default function EmployeeDetail() {
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                <tr className="border-b border-border text-start text-[11px] uppercase tracking-wide text-muted-foreground">
                   <th className="px-3 py-2 font-medium">Period</th>
-                  <th className="px-3 py-2 text-right font-medium">Basic</th>
-                  <th className="px-3 py-2 text-right font-medium">Allowances</th>
-                  <th className="px-3 py-2 text-right font-medium">Deductions</th>
-                  <th className="px-3 py-2 text-right font-medium">Net pay</th>
+                  <th className="px-3 py-2 text-end font-medium">Basic</th>
+                  <th className="px-3 py-2 text-end font-medium">Allowances</th>
+                  <th className="px-3 py-2 text-end font-medium">Deductions</th>
+                  <th className="px-3 py-2 text-end font-medium">Net pay</th>
                   <th className="px-3 py-2 font-medium">Paid on</th>
                   <th className="px-3 py-2 font-medium">Status</th>
                 </tr>
@@ -286,10 +286,10 @@ export default function EmployeeDetail() {
                 {sortedPayroll.map((p) => (
                   <tr key={p.id} className="border-b border-border last:border-0">
                     <td className="px-3 py-2 text-ink">{p.period}</td>
-                    <td className="px-3 py-2 text-right text-ink">{aed(p.basic)}</td>
-                    <td className="px-3 py-2 text-right text-ink">{aed(p.allowances)}</td>
-                    <td className="px-3 py-2 text-right text-ink">{aed(p.deductions)}</td>
-                    <td className="px-3 py-2 text-right font-medium text-ink">
+                    <td className="px-3 py-2 text-end text-ink">{aed(p.basic)}</td>
+                    <td className="px-3 py-2 text-end text-ink">{aed(p.allowances)}</td>
+                    <td className="px-3 py-2 text-end text-ink">{aed(p.deductions)}</td>
+                    <td className="px-3 py-2 text-end font-medium text-ink">
                       {aed(p.net_pay)}
                     </td>
                     <td className="px-3 py-2 text-muted-foreground">
@@ -346,7 +346,7 @@ export default function EmployeeDetail() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[420px] text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <tr className="border-b border-border text-start text-[11px] uppercase tracking-wide text-muted-foreground">
                     <th className="px-3 py-2 font-medium">Date</th>
                     <th className="px-3 py-2 font-medium">In</th>
                     <th className="px-3 py-2 font-medium">Out</th>

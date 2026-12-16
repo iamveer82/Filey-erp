@@ -318,7 +318,7 @@ export default function StatementModal({
     if (loading || isEmpty || exporting || missing.length > 0) return;
     const el = exportRef.current;
     if (!el) {
-      window.print();
+      toast.error("The statement preview is not ready yet. Try again in a moment.");
       return;
     }
     setExporting(true);
@@ -363,7 +363,7 @@ export default function StatementModal({
       {/* Controls (never printed/exported) */}
       <div className="no-print flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[12px] text-muted-foreground mr-1">Period</span>
+          <span className="text-[12px] text-muted-foreground me-1">Period</span>
           {PERIODS.map((p) => (
             <FilterChip
               key={p.key}
@@ -435,7 +435,7 @@ export default function StatementModal({
             aria-hidden
             data-no-i18n
             dir="ltr"
-            className="fixed left-[-99999px] top-0 pointer-events-none"
+            className="fixed start-[-99999px] top-0 pointer-events-none"
             style={{ width: 794, background: "#fff" }}
           >
             {exportPages.map((pg) => (

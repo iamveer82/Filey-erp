@@ -262,13 +262,13 @@ export default function Customers() {
       <div className="card p-0">
         <div className="px-5 pt-4 pb-3 flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               aria-label={`Search name, company, ${taxIdLabel}`}
               placeholder={`Search name, company, ${taxIdLabel}…`}
-              className="pl-8 pr-3 h-8 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-[13px] w-[300px] outline-none focus:border-muted-foreground"
+              className="ps-8 pe-3 h-8 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-[13px] w-[300px] outline-none focus:border-muted-foreground"
             />
           </div>
           <ToggleChip
@@ -289,7 +289,7 @@ export default function Customers() {
               Clear filters
             </button>
           )}
-          <span className="ml-auto text-[12px] text-muted-foreground">
+          <span className="ms-auto text-[12px] text-muted-foreground">
             {filtered.length} shown
           </span>
         </div>
@@ -651,7 +651,7 @@ function customerQuickView(
       value: c.opening_balance != null ? (
         <span className={cn(c.opening_balance > 0 ? "text-success" : c.opening_balance < 0 ? "text-danger" : "text-foreground")}>
           {num(Math.abs(c.opening_balance))}
-          {c.opening_balance !== 0 && <span className="ml-2 text-xs">{c.opening_balance > 0 ? "Credit / receivable" : "Debit / payable"}</span>}
+          {c.opening_balance !== 0 && <span className="ms-2 text-xs">{c.opening_balance > 0 ? "Credit / receivable" : "Debit / payable"}</span>}
         </span>
       ) : undefined,
     },

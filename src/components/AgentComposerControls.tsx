@@ -29,7 +29,7 @@ export function AgentAccessControl({ mode, disabled, onChange, onCapabilities }:
           const ItemIcon = MODE_ICONS[id];
           return <button key={id} role="radio" aria-checked={mode === id} type="button"
             onClick={() => { onChange(id); setOpen(false); }}
-            className={cn("flex w-full items-start gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring", mode === id && "bg-hover")}>
+            className={cn("flex w-full items-start gap-3 rounded-xl px-2 py-2.5 text-start hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring", mode === id && "bg-hover")}>
             <ItemIcon size={16} className="mt-0.5 shrink-0" />
             <span className="min-w-0 flex-1"><span className="block text-[13px] font-medium">{MODE_LABELS[id]}</span>
               <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{AGENT_MODES.find(m => m.id === id)?.description}</span></span>
@@ -109,7 +109,7 @@ function AgentManagedEffortControl({ value, disabled, onChange, reasoningEnabled
           <button type="button" role="switch" aria-label="Reasoning" aria-checked={enabled} disabled={locked}
             onClick={() => { if (!locked) onReasoningChange?.(!enabled); }} className="effort-option-button inline-flex items-center gap-2 rounded-lg disabled:opacity-40">
             <span className="text-xs text-muted-foreground">{enabled ? "On" : "Off"}</span>
-            <span aria-hidden="true" className={cn("relative h-5 w-9 rounded-full transition-colors motion-reduce:transition-none", enabled ? "bg-foreground" : "bg-muted-foreground/40")}>
+            <span aria-hidden="true" className={cn("relative h-5 w-9 rounded-full rtl:-scale-x-100 transition-colors motion-reduce:transition-none", enabled ? "bg-foreground" : "bg-muted-foreground/40")}>
               <span className={cn("absolute left-0 top-0.5 h-4 w-4 rounded-full bg-background transition-transform motion-reduce:transition-none", enabled ? "translate-x-[18px]" : "translate-x-0.5")} />
             </span>
           </button>

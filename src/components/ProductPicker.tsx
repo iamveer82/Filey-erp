@@ -61,17 +61,17 @@ export default function ProductPicker({
         <div className="relative">
           <Search
             size={16}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-400"
+            className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-brand-400"
           />
           <input
-            className="input pl-10"
+            className="input ps-10"
             placeholder="Search products or SKU…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
 
-        <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+        <div className="space-y-2 max-h-[420px] overflow-y-auto pe-1">
           {filtered.length === 0 && (
             <p className="text-sm text-brand-400 text-center py-8">
               No products match your search.

@@ -68,8 +68,8 @@ export default function CustomersTab({ data }: { data: ReportsData }) {
             key={k.label}
             className={cn(
               "p-5 border-b lg:border-b-0 border-border",
-              i < 3 && "lg:border-r",
-              i % 2 === 0 && "sm:border-r lg:border-r"
+              i < 3 && "lg:border-e",
+              i % 2 === 0 && "sm:border-e lg:border-e"
             )}
           >
             <div className="text-[13px] text-muted-foreground">{k.label}</div>
@@ -84,7 +84,7 @@ export default function CustomersTab({ data }: { data: ReportsData }) {
       {/* Top customers bar + receivables aging */}
       <div className="grid grid-cols-1 lg:grid-cols-2 border border-border rounded-xl overflow-hidden bg-card">
         {/* Top customers by revenue */}
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
+        <div className="p-5 border-b lg:border-b-0 lg:border-e border-border">
           <div className="text-[14px] font-semibold text-foreground">
             Top customers by revenue
           </div>
@@ -148,11 +148,11 @@ export default function CustomersTab({ data }: { data: ReportsData }) {
         <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
-              <tr className="text-left text-muted-foreground border-b border-border">
+              <tr className="text-start text-muted-foreground border-b border-border">
                 <th className="px-5 py-2.5 font-medium text-[12px]">Customer</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Paid invoices</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Avg days to pay</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Avg days late</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Paid invoices</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Avg days to pay</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Avg days late</th>
               </tr>
             </thead>
             <tbody>
@@ -160,9 +160,9 @@ export default function CustomersTab({ data }: { data: ReportsData }) {
               {speed.slice(0, 10).map((s) => (
                 <tr key={s.name} className="border-b border-border last:border-0 hover:bg-hover transition-colors">
                   <td className="px-5 py-3 text-foreground">{s.name}</td>
-                  <td className="px-5 py-3 text-right text-muted-foreground tabular-nums">{s.paidInvoices}</td>
-                  <td className="px-5 py-3 text-right text-foreground tabular-nums font-medium">{s.avgDays}</td>
-                  <td className={cn("px-5 py-3 text-right tabular-nums", (s.avgDaysLate ?? 0) > 0 ? "text-danger" : "text-muted-foreground")}>{s.avgDaysLate ?? "—"}</td>
+                  <td className="px-5 py-3 text-end text-muted-foreground tabular-nums">{s.paidInvoices}</td>
+                  <td className="px-5 py-3 text-end text-foreground tabular-nums font-medium">{s.avgDays}</td>
+                  <td className={cn("px-5 py-3 text-end tabular-nums", (s.avgDaysLate ?? 0) > 0 ? "text-danger" : "text-muted-foreground")}>{s.avgDaysLate ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -183,11 +183,11 @@ export default function CustomersTab({ data }: { data: ReportsData }) {
         <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
-              <tr className="text-left text-muted-foreground border-b border-border">
+              <tr className="text-start text-muted-foreground border-b border-border">
                 <th className="px-5 py-2.5 font-medium text-[12px]">Customer</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Invoices</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Outstanding</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">% of Total</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Invoices</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Outstanding</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">% of Total</th>
               </tr>
             </thead>
             <tbody>
@@ -204,13 +204,13 @@ export default function CustomersTab({ data }: { data: ReportsData }) {
                   className="border-b border-border last:border-0 hover:bg-hover transition-colors"
                 >
                   <td className="px-5 py-3 text-foreground">{c.name}</td>
-                  <td className="px-5 py-3 text-right text-muted-foreground tabular-nums">
+                  <td className="px-5 py-3 text-end text-muted-foreground tabular-nums">
                     {c.invoiceCount}
                   </td>
-                  <td className="px-5 py-3 text-right text-foreground tabular-nums font-medium">
+                  <td className="px-5 py-3 text-end text-foreground tabular-nums font-medium">
                     {aed(c.outstanding)}
                   </td>
-                  <td className="px-5 py-3 text-right text-muted-foreground tabular-nums">
+                  <td className="px-5 py-3 text-end text-muted-foreground tabular-nums">
                     {totalOutstanding > 0
                       ? ((c.outstanding / totalOutstanding) * 100).toFixed(1) + "%"
                       : "—"}

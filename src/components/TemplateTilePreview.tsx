@@ -52,7 +52,7 @@ export default memo(function TemplateTilePreview({ templateId, customTemplates, 
       {custom?.type === "file" ? (
         <TemplateBackground data={custom.fileData || ""} type={custom.fileType || "image"} />
       ) : (
-        <div className="absolute left-0 top-0 origin-top-left overflow-hidden bg-white p-12" style={{ width: paperWidth, height: paperHeight, transform: "scale(" + width / paperWidth + ")", fontFamily: custom?.font || "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+        <div className="absolute start-0 top-0 origin-top-left overflow-hidden bg-white p-12" style={{ width: paperWidth, height: paperHeight, transform: "scale(" + width / paperWidth + ")", fontFamily: custom?.font || "'Plus Jakarta Sans', system-ui, sans-serif" }}>
           <DocView form={form} customTemplate={custom} labels={{ docTitle: TITLES[type], partyLabel: type === "po" ? "Supplier" : type === "receipt" ? "Received from" : "Bill to", totalLabel: type === "receipt" ? "Amount received" : "Total" }} />
         </div>
       )}

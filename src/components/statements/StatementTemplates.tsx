@@ -201,24 +201,24 @@ export function CompactJournalTemplate({ data, page }: StatementTemplateProps) {
         </div>
       )}
 
-      <table className="w-full text-left border border-neutral-900">
+      <table className="w-full text-start border border-neutral-900">
         <thead>
           <tr className="bg-neutral-900 text-white text-[9px] uppercase tracking-wider">
             <th className="px-1.5 py-1 w-6">SL</th>
             <th className="px-1.5 py-1 w-16">Date</th>
             <th className="px-1.5 py-1">Description</th>
             <th className="px-1.5 py-1 w-20">Reference</th>
-            <th className="px-1.5 py-1 text-right w-16">
+            <th className="px-1.5 py-1 text-end w-16">
               {vat ? "Net" : L.debitCol}
             </th>
             {vat && (
-              <th className="px-1.5 py-1 text-right w-16">{L.taxLabel}</th>
+              <th className="px-1.5 py-1 text-end w-16">{L.taxLabel}</th>
             )}
             {vat && (
-              <th className="px-1.5 py-1 text-right w-16">Total</th>
+              <th className="px-1.5 py-1 text-end w-16">Total</th>
             )}
-            <th className="px-1.5 py-1 text-right w-16">{vat ? "Payments" : L.creditCol}</th>
-            <th className="px-1.5 py-1 text-right w-16">Balance</th>
+            <th className="px-1.5 py-1 text-end w-16">{vat ? "Payments" : L.creditCol}</th>
+            <th className="px-1.5 py-1 text-end w-16">Balance</th>
           </tr>
         </thead>
         <tbody>
@@ -230,49 +230,49 @@ export function CompactJournalTemplate({ data, page }: StatementTemplateProps) {
               <td className="px-1.5 py-0.5">{t.ref}</td>
               {vat ? (
                 <>
-                  <td className="px-1.5 py-0.5 text-right">
+                  <td className="px-1.5 py-0.5 text-end">
                     {t.net !== undefined ? two(t.net) : "—"}
                   </td>
-                  <td className="px-1.5 py-0.5 text-right">
+                  <td className="px-1.5 py-0.5 text-end">
                     {t.vat !== undefined ? two(t.vat) : "—"}
                   </td>
-                  <td className="px-1.5 py-0.5 text-right">
+                  <td className="px-1.5 py-0.5 text-end">
                     {t.net !== undefined ? two(t.debit - t.credit) : "—"}
                   </td>
                 </>
               ) : (
-                <td className="px-1.5 py-0.5 text-right">
+                <td className="px-1.5 py-0.5 text-end">
                   {t.debit ? two(t.debit) : "-"}
                 </td>
               )}
-              <td className="px-1.5 py-0.5 text-right">{vat && t.net !== undefined ? "—" : t.credit ? two(t.credit) : "-"}</td>
-              <td className="px-1.5 py-0.5 text-right">{two(t.balance)}</td>
+              <td className="px-1.5 py-0.5 text-end">{vat && t.net !== undefined ? "—" : t.credit ? two(t.credit) : "-"}</td>
+              <td className="px-1.5 py-0.5 text-end">{two(t.balance)}</td>
             </tr>
           ))}
           {last && (
             <tr className="bg-neutral-900 text-white font-bold">
-              <td colSpan={4} className="px-1.5 py-1.5 text-right">
+              <td colSpan={4} className="px-1.5 py-1.5 text-end">
                 TOTAL SUMMARY
               </td>
               {vat ? (
                 <>
-                  <td className="px-1.5 py-1.5 text-right">
+                  <td className="px-1.5 py-1.5 text-end">
                     {two(data.totalNet!)}
                   </td>
-                  <td className="px-1.5 py-1.5 text-right">
+                  <td className="px-1.5 py-1.5 text-end">
                     {two(data.totalVat!)}
                   </td>
-                  <td className="px-1.5 py-1.5 text-right">
+                  <td className="px-1.5 py-1.5 text-end">
                     {two(data.totalNet! + data.totalVat!)}
                   </td>
                 </>
               ) : (
-                <td className="px-1.5 py-1.5 text-right">
+                <td className="px-1.5 py-1.5 text-end">
                   {two(data.totalDebit)}
                 </td>
               )}
-              <td className="px-1.5 py-1.5 text-right">{two(vat ? payments : data.totalCredit)}</td>
-              <td className="px-1.5 py-1.5 text-right">{two(data.closingBalance)}</td>
+              <td className="px-1.5 py-1.5 text-end">{two(vat ? payments : data.totalCredit)}</td>
+              <td className="px-1.5 py-1.5 text-end">{two(data.closingBalance)}</td>
             </tr>
           )}
         </tbody>
@@ -315,7 +315,7 @@ export function ExecutiveSummaryTemplate({ data }: StatementTemplateProps) {
             Period {data.period.from} → {data.period.to}
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <div className="text-[12px] font-semibold uppercase">{data.company.name}</div>
           {data.company.address && (
             <div className="text-neutral-600 text-[10px] whitespace-pre-line">
@@ -341,7 +341,7 @@ export function ExecutiveSummaryTemplate({ data }: StatementTemplateProps) {
             {L.partyTaxId}: {data.party.trn || "—"}
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <div className="text-[9.5px] uppercase tracking-wider text-neutral-500">
             Statement Date
           </div>
@@ -364,13 +364,13 @@ export function ExecutiveSummaryTemplate({ data }: StatementTemplateProps) {
         <div className="text-[10.5px] uppercase tracking-wider text-neutral-500 font-semibold mb-2">
           {L.docsNoun}
         </div>
-        <table className="w-full text-left">
+        <table className="w-full text-start">
           <thead>
             <tr className="border-b border-neutral-300 text-neutral-600">
               <th className="py-1.5 font-medium">{L.refCol}</th>
               <th className="py-1.5 font-medium">Date</th>
               <th className="py-1.5 font-medium">Description</th>
-              <th className="py-1.5 font-medium text-right">Total</th>
+              <th className="py-1.5 font-medium text-end">Total</th>
             </tr>
           </thead>
           <tbody>
@@ -381,7 +381,7 @@ export function ExecutiveSummaryTemplate({ data }: StatementTemplateProps) {
                 <td className="py-1.5 text-neutral-700 truncate max-w-[220px]">
                   {t.description}
                 </td>
-                <td className="py-1.5 text-right">{two(t.debit)}</td>
+                <td className="py-1.5 text-end">{two(t.debit)}</td>
               </tr>
             ))}
             {docs.length > 8 && (
@@ -400,12 +400,12 @@ export function ExecutiveSummaryTemplate({ data }: StatementTemplateProps) {
         <div className="text-[10.5px] uppercase tracking-wider text-neutral-500 font-semibold mb-2">
           {L.paymentsNoun}
         </div>
-        <table className="w-full text-left">
+        <table className="w-full text-start">
           <thead>
             <tr className="border-b border-neutral-300 text-neutral-600">
               <th className="py-1.5 font-medium">Date</th>
               <th className="py-1.5 font-medium">Method</th>
-              <th className="py-1.5 font-medium text-right">Amount</th>
+              <th className="py-1.5 font-medium text-end">Amount</th>
             </tr>
           </thead>
           <tbody>
@@ -413,7 +413,7 @@ export function ExecutiveSummaryTemplate({ data }: StatementTemplateProps) {
               <tr key={i} className="border-b border-neutral-100">
                 <td className="py-1.5 whitespace-nowrap">{t.date}</td>
                 <td className="py-1.5 text-neutral-700">{t.description}</td>
-                <td className="py-1.5 text-right">{two(t.credit)}</td>
+                <td className="py-1.5 text-end">{two(t.credit)}</td>
               </tr>
             ))}
             {pays.length > 6 && (
@@ -484,7 +484,7 @@ export function DetailedLedgerTemplate({ data, page }: StatementTemplateProps) {
                 </div>
               )}
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <div className="text-[13px] font-bold uppercase">{L.ledgerTitle}</div>
               <div className="text-neutral-600 text-[9.5px]">
                 Period {data.period.from} – {data.period.to}
@@ -503,7 +503,7 @@ export function DetailedLedgerTemplate({ data, page }: StatementTemplateProps) {
                 {data.party.email ? ` • ${data.party.email}` : ""}
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <div className="text-[9px] uppercase tracking-wider text-neutral-500">
                 Closing balance
               </div>
@@ -530,23 +530,23 @@ export function DetailedLedgerTemplate({ data, page }: StatementTemplateProps) {
         </div>
       )}
 
-      <table className="w-full text-left">
+      <table className="w-full text-start">
         <thead>
           <tr className="border-b-2 border-neutral-900 text-neutral-800">
             <th className="py-1.5 w-16 font-semibold">Date</th>
             <th className="py-1.5 font-semibold">Description</th>
             <th className="py-1.5 font-semibold w-24">Reference</th>
-            <th className="py-1.5 font-semibold text-right w-20">
+            <th className="py-1.5 font-semibold text-end w-20">
               {vat ? "Net" : "Debit"}
             </th>
             {vat && (
-              <th className="py-1.5 font-semibold text-right w-20">{L.taxLabel}</th>
+              <th className="py-1.5 font-semibold text-end w-20">{L.taxLabel}</th>
             )}
             {vat && (
-              <th className="py-1.5 font-semibold text-right w-20">Total</th>
+              <th className="py-1.5 font-semibold text-end w-20">Total</th>
             )}
-            <th className="py-1.5 font-semibold text-right w-20">{vat ? "Payments" : "Credit"}</th>
-            <th className="py-1.5 font-semibold text-right w-24">Balance</th>
+            <th className="py-1.5 font-semibold text-end w-20">{vat ? "Payments" : "Credit"}</th>
+            <th className="py-1.5 font-semibold text-end w-24">Balance</th>
           </tr>
         </thead>
         <tbody>
@@ -557,24 +557,24 @@ export function DetailedLedgerTemplate({ data, page }: StatementTemplateProps) {
               <td className="py-1.5 text-neutral-600">{t.ref}</td>
               {vat ? (
                 <>
-                  <td className="py-1.5 text-right">
+                  <td className="py-1.5 text-end">
                     {t.net !== undefined ? two(t.net) : "—"}
                   </td>
-                  <td className="py-1.5 text-right">
+                  <td className="py-1.5 text-end">
                     {t.vat !== undefined ? two(t.vat) : "—"}
                   </td>
-                  <td className="py-1.5 text-right">
+                  <td className="py-1.5 text-end">
                     {t.net !== undefined ? two(t.debit - t.credit) : "—"}
                   </td>
                 </>
               ) : (
-                <td className="py-1.5 text-right">
+                <td className="py-1.5 text-end">
                   {t.debit ? two(t.debit) : "—"}
                 </td>
               )}
-              <td className="py-1.5 text-right">{vat && t.net !== undefined ? "—" : t.credit ? two(t.credit) : "—"}</td>
+              <td className="py-1.5 text-end">{vat && t.net !== undefined ? "—" : t.credit ? two(t.credit) : "—"}</td>
               <td
-                className={`py-1.5 text-right font-medium ${
+                className={`py-1.5 text-end font-medium ${
                   t.balance < -0.005 ? "text-red-600" : ""
                 }`}
               >
@@ -584,21 +584,21 @@ export function DetailedLedgerTemplate({ data, page }: StatementTemplateProps) {
           ))}
           {last && (
             <tr className="bg-neutral-100 font-bold">
-              <td colSpan={3} className="py-2 pl-2 text-right">
+              <td colSpan={3} className="py-2 ps-2 text-end">
                 Totals
               </td>
               {vat ? (
                 <>
-                  <td className="py-2 text-right">{two(data.totalNet!)}</td>
-                  <td className="py-2 text-right">{two(data.totalVat!)}</td>
-                  <td className="py-2 text-right">{two(data.totalNet! + data.totalVat!)}</td>
+                  <td className="py-2 text-end">{two(data.totalNet!)}</td>
+                  <td className="py-2 text-end">{two(data.totalVat!)}</td>
+                  <td className="py-2 text-end">{two(data.totalNet! + data.totalVat!)}</td>
                 </>
               ) : (
-                <td className="py-2 text-right">{two(data.totalDebit)}</td>
+                <td className="py-2 text-end">{two(data.totalDebit)}</td>
               )}
-              <td className="py-2 text-right">{two(vat ? payments : data.totalCredit)}</td>
+              <td className="py-2 text-end">{two(vat ? payments : data.totalCredit)}</td>
               <td
-                className={`py-2 text-right ${
+                className={`py-2 text-end ${
                   tone === "red"
                     ? "text-red-600"
                     : tone === "green"
@@ -651,7 +651,7 @@ export function ModernStatementTemplate({ data, page }: StatementTemplateProps) 
               Period {data.period.from} → {data.period.to}
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <div className="text-[13px] font-semibold">{data.company.name}</div>
             {data.company.address && (
               <div className="text-neutral-500 text-[10px] whitespace-pre-line">
@@ -690,14 +690,14 @@ export function ModernStatementTemplate({ data, page }: StatementTemplateProps) 
       )}
 
       <div className="px-8 mt-5">
-        <table className="w-full text-left">
+        <table className="w-full text-start">
           <thead>
             <tr className="bg-blue-50 text-blue-900 text-[10px] uppercase tracking-wider">
-              <th className="py-2 px-2 rounded-l-md">Date</th>
+              <th className="py-2 px-2 rounded-s-md">Date</th>
               <th className="py-2 px-2">Description</th>
               <th className="py-2 px-2 w-24">Reference</th>
-              <th className="py-2 px-2 text-right w-24">{L.debitCol}</th>
-              <th className="py-2 px-2 text-right w-24 rounded-r-md">
+              <th className="py-2 px-2 text-end w-24">{L.debitCol}</th>
+              <th className="py-2 px-2 text-end w-24 rounded-e-md">
                 {L.creditCol}
               </th>
             </tr>
@@ -708,10 +708,10 @@ export function ModernStatementTemplate({ data, page }: StatementTemplateProps) 
                 <td className="py-1.5 px-2 whitespace-nowrap">{t.date}</td>
                 <td className="py-1.5 px-2">{t.description}</td>
                 <td className="py-1.5 px-2 text-neutral-500">{t.ref}</td>
-                <td className="py-1.5 px-2 text-right font-mono">
+                <td className="py-1.5 px-2 text-end font-mono">
                   {t.debit ? two(t.debit) : "—"}
                 </td>
-                <td className="py-1.5 px-2 text-right font-mono text-emerald-600">
+                <td className="py-1.5 px-2 text-end font-mono text-emerald-600">
                   {t.credit ? two(t.credit) : "—"}
                 </td>
               </tr>
@@ -803,7 +803,7 @@ export function ElegantStatementTemplate({ data, page }: StatementTemplateProps)
               <div className="font-semibold text-[13px]">{data.party.name}</div>
               <div className="text-neutral-700">{L.partyTaxId}: {data.party.trn || "—"}</div>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <div className="italic text-amber-800">Statement Date</div>
               <div>{data.generatedOn}</div>
             </div>
@@ -831,13 +831,13 @@ export function ElegantStatementTemplate({ data, page }: StatementTemplateProps)
         </div>
       )}
 
-      <table className="w-full text-left">
+      <table className="w-full text-start">
         <thead>
           <tr className="border-y border-amber-800/40 text-amber-900">
             <th className="py-2">Date</th>
             <th className="py-2">Description</th>
-            <th className="py-2 text-right w-24">{L.debitCol}</th>
-            <th className="py-2 text-right w-24">{L.creditCol}</th>
+            <th className="py-2 text-end w-24">{L.debitCol}</th>
+            <th className="py-2 text-end w-24">{L.creditCol}</th>
           </tr>
         </thead>
         <tbody>
@@ -845,8 +845,8 @@ export function ElegantStatementTemplate({ data, page }: StatementTemplateProps)
             <tr key={i} className="border-b border-amber-800/15">
               <td className="py-1.5 whitespace-nowrap">{t.date}</td>
               <td className="py-1.5">{t.description}</td>
-              <td className="py-1.5 text-right">{t.debit ? two(t.debit) : "—"}</td>
-              <td className="py-1.5 text-right">{t.credit ? two(t.credit) : "—"}</td>
+              <td className="py-1.5 text-end">{t.debit ? two(t.debit) : "—"}</td>
+              <td className="py-1.5 text-end">{t.credit ? two(t.credit) : "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -934,7 +934,7 @@ export function CorporateStatementTemplate({ data, page }: StatementTemplateProp
               </div>
             )}
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <div className="text-[13px] font-semibold uppercase tracking-widest">
               {data.party.kind === "supplier" ? "Purchase Order Statement" : "Statement of Account"}
             </div>
@@ -966,7 +966,7 @@ export function CorporateStatementTemplate({ data, page }: StatementTemplateProp
             )}
             <div className="text-neutral-700">{L.partyTaxId}: {data.party.trn || "—"}</div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <div className="text-[9.5px] uppercase text-neutral-500 tracking-wider font-semibold">
               Statement generated
             </div>
@@ -989,14 +989,14 @@ export function CorporateStatementTemplate({ data, page }: StatementTemplateProp
       )}
 
       <div className="px-8 mt-5">
-        <table className="w-full text-left">
+        <table className="w-full text-start">
           <thead>
             <tr className="border-y-2 border-neutral-900">
               <th className="py-2 font-semibold">Date</th>
               <th className="py-2 font-semibold">Description</th>
               <th className="py-2 font-semibold w-24">{L.refCol}</th>
-              <th className="py-2 font-semibold text-right w-20">{L.debitCol}</th>
-              <th className="py-2 font-semibold text-right w-20">{L.creditCol}</th>
+              <th className="py-2 font-semibold text-end w-20">{L.debitCol}</th>
+              <th className="py-2 font-semibold text-end w-20">{L.creditCol}</th>
             </tr>
           </thead>
           <tbody>
@@ -1005,8 +1005,8 @@ export function CorporateStatementTemplate({ data, page }: StatementTemplateProp
                 <td className="py-1.5 whitespace-nowrap">{t.date}</td>
                 <td className="py-1.5">{t.description}</td>
                 <td className="py-1.5 text-neutral-600">{t.ref}</td>
-                <td className="py-1.5 text-right">{t.debit ? two(t.debit) : "—"}</td>
-                <td className="py-1.5 text-right">{t.credit ? two(t.credit) : "—"}</td>
+                <td className="py-1.5 text-end">{t.debit ? two(t.debit) : "—"}</td>
+                <td className="py-1.5 text-end">{t.credit ? two(t.credit) : "—"}</td>
               </tr>
             ))}
           </tbody>
@@ -1267,7 +1267,7 @@ export function StatementThumb({
   return (
     <button
       onClick={onClick}
-      className={`shrink-0 w-[150px] rounded-lg border transition-all overflow-hidden text-left ${
+      className={`shrink-0 w-[150px] rounded-lg border transition-all overflow-hidden text-start ${
         active
           ? "border-amber-400 ring-2 ring-amber-400/40"
           : "border-border hover:border-muted-foreground"

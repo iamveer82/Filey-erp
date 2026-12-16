@@ -426,7 +426,7 @@ function CrmWorkspace({
         <span>Filey</span>
         <ChevronRight size={12} />
         <strong className="text-foreground font-medium">CRM</strong>
-        <span className="ml-auto inline-flex items-center gap-1.5">
+        <span className="ms-auto inline-flex items-center gap-1.5">
           {isLocalMode() ? <HardDrive size={13} /> : <Cloud size={13} />}
           {isLocalMode() ? "Stored on this device" : "Cloud workspace"}
         </span>
@@ -461,7 +461,7 @@ function CrmWorkspace({
               <Icon size={15} />
               {title}
               {OBJECT_KEYS.includes(id as CrmObject) && (
-                <span className="ml-auto pl-2 text-xs tabular-nums text-muted-foreground">
+                <span className="ms-auto ps-2 text-xs tabular-nums text-muted-foreground">
                   {loading || error ? "—" : data[id as CrmObject].length}
                 </span>
               )}
@@ -555,10 +555,10 @@ function CrmWorkspace({
                     <span className="sr-only">Search {spec.label.toLowerCase()}</span>
                     <Search
                       size={15}
-                      className="absolute top-3 left-3 text-muted-foreground"
+                      className="absolute top-3 start-3 text-muted-foreground"
                     />
                     <input
-                      className="input pl-9"
+                      className="input ps-9"
                       placeholder={`Search ${spec.label.toLowerCase()}…`}
                       value={q}
                       onChange={(e) => filter("q", e.target.value)}
@@ -966,7 +966,7 @@ function CrmWorkspace({
                                   className="bg-card border border-border rounded-xl p-3"
                                 >
                                   <button
-                                    className="text-left w-full font-medium text-sm hover:underline"
+                                    className="text-start w-full font-medium text-sm hover:underline"
                                     onClick={() => open(kind, row)}
                                   >
                                     {recordName(kind, row)}
@@ -1065,7 +1065,7 @@ function CrmWorkspace({
                         sortValue: (r) => recordName(kind, r).toLowerCase(),
                         render: (r) => (
                           <button
-                            className="text-left min-w-0 max-w-full hover:underline"
+                            className="text-start min-w-0 max-w-full hover:underline"
                             aria-label={recordName(kind, r)}
                             onClick={() => open(kind, r)}
                           >

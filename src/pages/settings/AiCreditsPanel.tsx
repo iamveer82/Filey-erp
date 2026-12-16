@@ -508,12 +508,12 @@ export default function AiCreditsPanel() {
             {data.history.length ? (
               <>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left">
+                  <table className="w-full text-start">
                     <thead>
                       <tr>
                         <th className="th">Activity</th>
                         <th className="th">Date</th>
-                        <th className="th text-right">Amount</th>
+                        <th className="th text-end">Amount</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -542,7 +542,7 @@ export default function AiCreditsPanel() {
                           <td className="td whitespace-nowrap">
                             {new Date(row.created_at).toLocaleString()}
                           </td>
-                          <td className="td whitespace-nowrap text-right tabular-nums">
+                          <td className="td whitespace-nowrap text-end tabular-nums">
                             {row.amount_micros > 0 ? "+" : ""}
                             {creditCoin(row.amount_micros, true)}
                             <span className="block text-xs text-muted-foreground">

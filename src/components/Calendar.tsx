@@ -41,11 +41,11 @@ function Calendar({
         nav: "space-x-1 flex items-center absolute inset-x-0",
         button_previous: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-7 w-7 p-0 text-brand-500 hover:text-ink absolute left-1"
+          "h-7 w-7 p-0 text-brand-500 hover:text-ink absolute start-1"
         ),
         button_next: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-7 w-7 p-0 text-brand-500 hover:text-ink absolute right-1"
+          "h-7 w-7 p-0 text-brand-500 hover:text-ink absolute end-1"
         ),
         month_grid: "w-full border-collapse",
         weekdays: "flex",
@@ -62,8 +62,8 @@ function Calendar({
         outside:
           "[&>button]:text-brand-400 [&>button]:opacity-50 aria-selected:bg-brand-100/50",
         disabled: "[&>button]:text-brand-300 [&>button]:opacity-50",
-        range_start: "[&>button]:rounded-none [&>button]:rounded-l-full",
-        range_end: "[&>button]:rounded-none [&>button]:rounded-r-full",
+        range_start: "[&>button]:rounded-none [&>button]:rounded-s-full",
+        range_end: "[&>button]:rounded-none [&>button]:rounded-e-full",
         range_middle:
           "[&>button]:bg-brand-100 [&>button]:text-ink [&>button]:rounded-none",
         hidden: "invisible",

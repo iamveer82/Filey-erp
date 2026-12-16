@@ -66,6 +66,7 @@ import { invoicePublicLink, quotationPublicLink } from "../lib/documentMessage";
 import { useUI } from "../lib/ui";
 import StickyNotes from "../components/StickyNotes";
 import ActivityTimeline from "../components/ActivityTimeline";
+import CustomerEmails from "../components/CustomerEmails";
 import LinkedRecords from "../components/LinkedRecords";
 import CrmRecordPanel from "../components/CrmRecordPanel";
 import ContactsPanel from "../components/ContactsPanel";
@@ -499,7 +500,7 @@ export default function CustomerDetail() {
     if (!exportReady || exporting) return;
     const el = exportRef.current;
     if (!el) {
-      window.print();
+      toast.error("The statement preview is not ready yet. Try again in a moment.");
       return;
     }
     setExporting(true);
@@ -774,7 +775,7 @@ export default function CustomerDetail() {
       {/* DEMO parity: joined 4-cell KPI grid - identity + statement metrics
           sharing hairline dividers; every figure derives from buildStatement. */}
       <div className="grid grid-cols-1 lg:grid-cols-4 border border-border rounded-xl overflow-hidden bg-card mb-5">
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
+        <div className="p-5 border-b lg:border-b-0 lg:border-e border-border">
           <div className="flex items-start gap-3">
             <div className="h-11 w-11 rounded-lg bg-primary-400/15 text-foreground grid place-items-center shrink-0">
               <Building2 className="h-5 w-5" strokeWidth={1.75} />
@@ -791,7 +792,7 @@ export default function CustomerDetail() {
           </div>
         </div>
         <KpiCell
-          className="border-b lg:border-b-0 lg:border-r border-border"
+          className="border-b lg:border-b-0 lg:border-e border-border"
           label="Total sales"
           value={money(stmt.totalDebit, currency)}
           hint={
@@ -816,7 +817,7 @@ export default function CustomerDetail() {
           }
         />
         <KpiCell
-          className="border-b lg:border-b-0 lg:border-r border-border"
+          className="border-b lg:border-b-0 lg:border-e border-border"
           label="Received"
           value={stmtReady ? money(stmt.totalCredit, currency) : "—"}
           hint={
@@ -855,7 +856,7 @@ export default function CustomerDetail() {
 
       {/* DEMO parity: joined Contact & tax + Sales & Collections card */}
       <div className="grid grid-cols-1 lg:grid-cols-3 border border-border rounded-xl overflow-hidden bg-card mb-5">
-        <div className="lg:col-span-1 border-b lg:border-b-0 lg:border-r border-border p-5">
+        <div className="lg:col-span-1 border-b lg:border-b-0 lg:border-e border-border p-5">
           <div className="text-[14px] font-semibold text-foreground mb-3">
             Contact & tax
           </div>
@@ -878,7 +879,7 @@ export default function CustomerDetail() {
               )}
             >
               {aed(Math.abs(opening))}
-              <span className="text-[11px] text-muted-foreground ml-2 font-normal">
+              <span className="text-[11px] text-muted-foreground ms-2 font-normal">
                 {opening > 0 ? "Credit / receivable" : opening < 0 ? "Debit / payable" : ""}
               </span>
             </div>
@@ -907,12 +908,12 @@ export default function CustomerDetail() {
           <div className="overflow-x-auto overflow-y-auto">
             <table className="w-full text-[12.5px]">
               <thead className="sticky top-0 bg-card z-10">
-                <tr className="text-left text-muted-foreground border-b border-border">
+                <tr className="text-start text-muted-foreground border-b border-border">
                   <th className="px-5 py-2 font-medium text-[11.5px]">Date</th>
                   <th className="px-5 py-2 font-medium text-[11.5px]">Description</th>
                   <th className="px-5 py-2 font-medium text-[11.5px]">Ref</th>
-                  <th className="px-5 py-2 font-medium text-[11.5px] text-right">Sales</th>
-                  <th className="px-5 py-2 font-medium text-[11.5px] text-right">Received</th>
+                  <th className="px-5 py-2 font-medium text-[11.5px] text-end">Sales</th>
+                  <th className="px-5 py-2 font-medium text-[11.5px] text-end">Received</th>
                 </tr>
               </thead>
               <tbody>
@@ -952,10 +953,10 @@ export default function CustomerDetail() {
                       <td className="px-5 py-2 text-muted-foreground">
                         {l.ref || "—"}
                       </td>
-                      <td className="px-5 py-2 text-right text-foreground tabular-nums">
+                      <td className="px-5 py-2 text-end text-foreground tabular-nums">
                         {l.debit ? money(l.debit, currency) : "—"}
                       </td>
-                      <td className="px-5 py-2 text-right text-success tabular-nums">
+                      <td className="px-5 py-2 text-end text-success tabular-nums">
                         {l.credit ? money(l.credit, currency) : "—"}
                       </td>
                     </tr>
@@ -1157,7 +1158,7 @@ export default function CustomerDetail() {
         <div
           ref={exportRef}
           aria-hidden
-          className="fixed left-[-99999px] top-0 pointer-events-none"
+          className="fixed start-[-99999px] top-0 pointer-events-none"
           style={{ width: 794, background: "#fff" }}
         >
           {journalMode && journalData ? <SalesJournalTemplate data={journalData} /> : exportPages.map((pg) => (
@@ -1196,7 +1197,7 @@ export default function CustomerDetail() {
         <div className="overflow-x-auto overflow-y-auto">
           <table className="w-full text-[13px]">
             <thead className="sticky top-0 bg-card z-10">
-              <tr className="text-left border-b border-border">
+              <tr className="text-start border-b border-border">
                 <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground">
                   Number
                 </th>
@@ -1206,13 +1207,13 @@ export default function CustomerDetail() {
                 <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground">
                   Status
                 </th>
-                <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground text-right">
+                <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground text-end">
                   Total
                 </th>
-                <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground text-right">
+                <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground text-end">
                   Balance
                 </th>
-                <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground text-right">
+                <th className="px-5 py-2.5 text-[12px] font-medium tracking-wide text-muted-foreground text-end">
                   Actions
                 </th>
               </tr>
@@ -1255,10 +1256,10 @@ export default function CustomerDetail() {
                       <td className="px-5 py-3">
                         <Badge tone={statusTone(d.status)}>{d.status}</Badge>
                       </td>
-                      <td className="px-5 py-3 text-right text-foreground tabular-nums">
+                      <td className="px-5 py-3 text-end text-foreground tabular-nums">
                         {money(d.total, d.currency || "AED")}
                       </td>
-                      <td className="px-5 py-3 text-right tabular-nums">
+                      <td className="px-5 py-3 text-end tabular-nums">
                         <span
                           className={
                             balance > 0
@@ -1336,6 +1337,12 @@ export default function CustomerDetail() {
       {customer && (
         <Section title="Notes & tasks">
           <CrmRecordPanel targetType="company" targetId={customer.id} />
+        </Section>
+      )}
+
+      {customer && (
+        <Section title="Emails">
+          <CustomerEmails email={customer.email} />
         </Section>
       )}
 

@@ -138,13 +138,13 @@ export default function ReceiptVoucher({
 
       {/* Authorised signature line — the stamp/signature overlay drops the
           image just above this label when enabled. */}
-      <div className="absolute right-[72px] bottom-[150px] text-center">
+      <div className="absolute end-[72px] bottom-[150px] text-center">
         <div className="h-10" />
         <p className="text-[10px] text-neutral-400">Authorized Signature</p>
       </div>
 
       {/* Footer bands */}
-      <div className="absolute bottom-0 left-0 right-0">
+      <div className="absolute bottom-0 start-0 end-0">
         <div className="mx-10 h-9 bg-neutral-100" />
         <div className="mx-10 border-b border-neutral-200 mt-3 pb-4" />
       </div>

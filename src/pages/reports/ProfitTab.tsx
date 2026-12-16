@@ -16,11 +16,11 @@ function Table({ title, note, head, rows, onCsv }: { title: string; note?: strin
     {rows.length === 0 ? <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">No sales in this period.</p> :
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[640px] text-sm">
-          <thead><tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground">
-            {head.map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${i > 0 ? "text-right" : ""}`}>{h}</th>)}
+          <thead><tr className="border-b border-border text-start text-[11px] uppercase tracking-wide text-muted-foreground">
+            {head.map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${i > 0 ? "text-end" : ""}`}>{h}</th>)}
           </tr></thead>
           <tbody>{rows.map((row, r) => <tr key={r} className="border-b border-border last:border-0">
-            {row.map((cell, i) => <td key={i} className={`px-3 py-2 text-ink ${i > 0 ? "text-right tabular-nums" : ""}`}>{cell}</td>)}
+            {row.map((cell, i) => <td key={i} className={`px-3 py-2 text-ink ${i > 0 ? "text-end tabular-nums" : ""}`}>{cell}</td>)}
           </tr>)}</tbody>
         </table>
       </div>}

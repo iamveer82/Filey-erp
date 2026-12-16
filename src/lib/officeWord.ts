@@ -6,8 +6,7 @@
  * Vector = VectorCraft. The agent's Office tools (word, sheet, pdf, slides, design,
  * fig, vector) go through here. */
 
-import { save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { writeDocFile } from "./localPaths";
+import { pickSavePath, writeDocFile } from "./localPaths";
 import { notifyDataChanged } from "./realtime";
 
 export type OfficeApp = "word" | "sheet" | "pdf" | "slides" | "design" | "fig" | "vector";
@@ -55,10 +54,8 @@ export function keepInMyFiles(name: string, bytes: Uint8Array, tool: OfficeApp):
 
 /** Writes a file where the user picks with the native Save dialog. */
 async function saveCopy(name: string, bytes: Uint8Array): Promise<void> {
-  const dest = await saveDialog({ defaultPath: name });
-  if (!dest) return;
-  const sep = Math.max(dest.lastIndexOf("/"), dest.lastIndexOf("\\"));
-  await writeDocFile(dest.slice(0, sep), dest.slice(sep + 1), bytes);
+  const picked = await pickSavePath(name);
+  if (picked) await writeDocFile(picked.dir, picked.name, bytes);
 }
 
 /** Office work registers how to open and focus app tabs while it is mounted. */
@@ -131,20 +128,19 @@ export function bridgeDesktop(win: Window, tool: OfficeApp = "word"): void {
       const name = opts?.suggestedName || "Document.docx";
       const capture = captures.get(win);
       captures.delete(win);
-      const dest = capture ? "" : await saveDialog({ defaultPath: name });
-      if (!capture && !dest) throw new DOMException("Save cancelled", "AbortError");
+      const picked = capture ? null : await pickSavePath(name);
+      if (!capture && !picked) throw new DOMException("Save cancelled", "AbortError");
       const parts: BlobPart[] = [];
       return {
         createWritable: () => local(async () => ({
           write: (chunk: BlobPart) => local(async () => { parts.push(chunk); }),
           close: () => local(async () => {
             const bytes = new Uint8Array(await new Blob(parts).arrayBuffer());
-            const sep = Math.max(dest!.lastIndexOf("/"), dest!.lastIndexOf("\\"));
-            keepInMyFiles(capture ? name : dest!.slice(sep + 1), bytes, tool).then(kept => import("sonner").then(({ toast }) => kept
+            keepInMyFiles(capture ? name : picked!.name, bytes, tool).then(kept => import("sonner").then(({ toast }) => kept
               ? toast.success(`${name} saved to My Files`)
               : toast.warning(`${name} could not be saved to My Files`)));
             if (capture) return capture(name, bytes);
-            await writeDocFile(dest!.slice(0, sep), dest!.slice(sep + 1), bytes);
+            await writeDocFile(picked!.dir, picked!.name, bytes);
           }),
         })),
       };

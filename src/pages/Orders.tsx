@@ -302,7 +302,7 @@ export default function Orders() {
         >
           Cancelled
         </FilterChip>
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+        <span className="ms-auto text-xs text-muted-foreground tabular-nums">
           {filteredOrders.length} of {orders.length}
         </span>
       </div>
@@ -718,11 +718,11 @@ function EditOrderModal({
                 <div className="relative mb-2">
                   <Search
                     size={15}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-400"
+                    className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-brand-400"
                   />
                   <input
                     autoFocus
-                    className="input pl-9"
+                    className="input ps-9"
                     aria-label="Search products"
               placeholder="Search products…"
                     value={q}
@@ -734,7 +734,7 @@ function EditOrderModal({
                     <button
                       key={p.id}
                       onClick={() => addProduct(p)}
-                      className="w-full flex items-center justify-between rounded px-3 py-2 hover:bg-brand-50 dark:hover:bg-white/5 cursor-pointer text-left"
+                      className="w-full flex items-center justify-between rounded px-3 py-2 hover:bg-brand-50 dark:hover:bg-white/5 cursor-pointer text-start"
                     >
                       <span className="min-w-0">
                         <span className="block text-sm font-medium text-ink truncate">
@@ -778,11 +778,11 @@ function EditOrderModal({
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-xs font-medium text-brand-400">
+                    <tr className="text-start text-xs font-medium text-brand-400">
                       <th className="py-1.5 px-2">Product</th>
-                      <th className="py-1.5 px-2 w-20 text-right">Qty</th>
-                      <th className="py-1.5 px-2 w-28 text-right">Price</th>
-                      <th className="py-1.5 px-2 w-28 text-right">Amount</th>
+                      <th className="py-1.5 px-2 w-20 text-end">Qty</th>
+                      <th className="py-1.5 px-2 w-28 text-end">Price</th>
+                      <th className="py-1.5 px-2 w-28 text-end">Amount</th>
                       <th className="w-8" />
                     </tr>
                   </thead>
@@ -803,7 +803,7 @@ function EditOrderModal({
                         <td className="py-1.5 px-2">
                           <input
                             type="number"
-                            className="input text-right !px-2"
+                            className="input text-end !px-2"
                             aria-label={`Quantity for ${l.name}`}
                             value={l.quantity || ""}
                             placeholder="0"
@@ -815,7 +815,7 @@ function EditOrderModal({
                         <td className="py-1.5 px-2">
                           <input
                             type="number"
-                            className="input text-right !px-2"
+                            className="input text-end !px-2"
                             aria-label={`Unit price for ${l.name}`}
                             value={l.unit_price || ""}
                             placeholder="0"
@@ -826,7 +826,7 @@ function EditOrderModal({
                             }
                           />
                         </td>
-                        <td className="py-1.5 px-2 text-right font-medium text-ink">
+                        <td className="py-1.5 px-2 text-end font-medium text-ink">
                           {aed(l.quantity * l.unit_price)}
                         </td>
                         <td className="py-1.5">

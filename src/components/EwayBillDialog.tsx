@@ -50,7 +50,7 @@ export default function EwayBillDialog({ open, onClose, form }: { open: boolean;
       <Field label="Transporter ID (optional)" hint="Their GSTIN or TRANSIN."><input className="input uppercase" maxLength={15} value={t.transporterId} onChange={(e) => set("transporterId", e.target.value)} /></Field>
       <Field label="Transporter name (optional)"><input className="input" value={t.transporterName} onChange={(e) => set("transporterName", e.target.value)} /></Field>
     </div>
-    {problems.length > 0 && <ul role="alert" className="mt-3 list-disc space-y-1 rounded-xl border border-warning/40 bg-warning/10 p-3 pl-7 text-sm">
+    {problems.length > 0 && <ul role="alert" className="mt-3 list-disc space-y-1 rounded-xl border border-warning/40 bg-warning/10 p-3 ps-7 text-sm">
       {problems.map((p) => <li key={p}>{p}</li>)}
     </ul>}
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2">

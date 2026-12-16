@@ -6,7 +6,7 @@ import { fin } from "../../lib/api";
 import { uploadUserFile } from "../../lib/files";
 import ExpenseEntry from "../ExpenseEntry";
 
-vi.mock("../../lib/api", () => ({ fin: { accounts: vi.fn().mockResolvedValue([]), getExpense: vi.fn(), createExpense: vi.fn() } }));
+vi.mock("../../lib/api", () => ({ fin: { accounts: vi.fn().mockResolvedValue([]), expenses: vi.fn().mockResolvedValue([]), getExpense: vi.fn(), createExpense: vi.fn() }, tools: { settings: vi.fn().mockResolvedValue([]) } }));
 vi.mock("../../lib/agentStorage", () => ({ agentStorageScope: () => "local:test" }));
 vi.mock("../../lib/files", () => ({ uploadUserFile: vi.fn().mockResolvedValue("receipt-1"), getSavedFile: vi.fn(), fileBytes: vi.fn() }));
 vi.mock("../../lib/exchange-rates", () => ({ getExchangeRates: async () => ({ AED: 1 }) }));

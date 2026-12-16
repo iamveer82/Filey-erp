@@ -109,7 +109,7 @@ export default function KnowledgeCenter() {
                       key={g.id}
                       onClick={() => setParams({ article: g.id })}
                       aria-current={article?.id === g.id ? "page" : undefined}
-                      className={`block text-left w-full text-sm px-3 py-2 rounded-md ${article?.id === g.id ? "bg-hover font-medium" : "hover:bg-hover text-muted-foreground"}`}
+                      className={`block text-start w-full text-sm px-3 py-2 rounded-md ${article?.id === g.id ? "bg-hover font-medium" : "hover:bg-hover text-muted-foreground"}`}
                     >
                       {g.title}
                     </button>
@@ -125,16 +125,16 @@ export default function KnowledgeCenter() {
               <p className="text-sm text-muted-foreground mb-2">{article.category}</p>
               <h2 className="text-2xl font-semibold tracking-tight">{article.title}</h2>
               <p className="text-muted-foreground mt-2">{article.summary}</p>
-              <ol className="mt-7 space-y-5 list-decimal pl-5 text-sm leading-7">
+              <ol className="mt-7 space-y-5 list-decimal ps-5 text-sm leading-7">
                 {article.steps.map((step) => (
-                  <li key={step} className="pl-2">
+                  <li key={step} className="ps-2">
                     {step}
                   </li>
                 ))}
               </ol>
               {article.id === "international-business" && <section className="mt-7" aria-label="Country capability matrix">
                 <h3 className="text-lg font-semibold">Country coverage</h3><p className="help mb-3">Current implementation · ledger amounts remain AED. Country-aware documents do not provide complete national accounting or filing support.</p>
-                <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr>{["Region","Documents","Tax handling","Accounting & payroll","Not included"].map(heading=><th key={heading} className="border-b border-border px-3 py-2 font-medium">{heading}</th>)}</tr></thead><tbody>{COUNTRY_COVERAGE.map(row=><tr key={row[0]}>{row.map((cell,index)=><td key={index} className="min-w-40 border-b border-border px-3 py-3 align-top">{cell}</td>)}</tr>)}</tbody></table></div>
+                <div className="overflow-x-auto"><table className="w-full text-start text-xs"><thead><tr>{["Region","Documents","Tax handling","Accounting & payroll","Not included"].map(heading=><th key={heading} className="border-b border-border px-3 py-2 font-medium">{heading}</th>)}</tr></thead><tbody>{COUNTRY_COVERAGE.map(row=><tr key={row[0]}>{row.map((cell,index)=><td key={index} className="min-w-40 border-b border-border px-3 py-3 align-top">{cell}</td>)}</tr>)}</tbody></table></div>
                 <p className="help mt-3">English, Arabic and Hindi interfaces use English fallbacks where untranslated. PDF output depends on the selected layout and available fonts. Project and helpdesk owner names are labels; they do not send assignment notifications.</p>
               </section>}
               <div className="mt-7 flex flex-wrap items-center gap-2">
@@ -196,7 +196,7 @@ export default function KnowledgeCenter() {
                 ).map((g) => (
                   <button
                     key={g.id}
-                    className="w-full text-left py-4 flex items-start gap-4 hover:text-primary-600"
+                    className="w-full text-start py-4 flex items-start gap-4 hover:text-primary-600"
                     onClick={() => setParams({ article: g.id })}
                   >
                     <div className="flex-1">

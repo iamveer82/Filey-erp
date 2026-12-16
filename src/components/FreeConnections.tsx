@@ -92,7 +92,7 @@ export default function FreeConnections() {
         <div className="flex items-center gap-2 mb-1">
           <Globe size={17} />
           <h2 className="text-sm font-semibold">Exchange rates</h2>
-          <span className="ml-auto text-xs text-muted-foreground">No API key</span>
+          <span className="ms-auto text-xs text-muted-foreground">No API key</span>
         </div>
         <p className="text-sm text-muted-foreground mb-4">
           Daily reference rates from Frankfurter. No customer information is sent. Your

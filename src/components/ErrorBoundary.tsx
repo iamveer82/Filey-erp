@@ -40,7 +40,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             working to improve your experience. Try again, or reload to continue.
           </p>
           {/* Kept, but folded away: users get an apology, support still gets the cause. */}
-          <details className="mt-3 text-left">
+          <details className="mt-3 text-start">
             <summary className="text-[11px] text-brand-400 cursor-pointer">
               Technical details
             </summary>

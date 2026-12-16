@@ -26,6 +26,7 @@
 import crypto from "node:crypto";
 import readline from "node:readline";
 import { sendConfirmed } from "./delivery.mjs";
+import { readVote } from "./poll.mjs";
 import { ownerIdentity, phoneNumber } from "./identity.mjs";
 import { bridgeLaunch } from "./launch.mjs";
 import { whatsappClock } from "./clock.mjs";
@@ -35,6 +36,8 @@ import makeWASocket, {
   useMultiFileAuthState,
   downloadMediaMessage,
   normalizeMessageContent,
+  fetchLatestWaWebVersion,
+  fetchLatestBaileysVersion,
 } from "@whiskeysockets/baileys";
 import QR from "qrcode";
 
@@ -107,6 +110,25 @@ const sentMessages = new Map();
 const receivedIds = new Set();
 const typing = new Map();
 const mediaDownloads = new Set();
+/** The one approval poll a vote can answer: the latest, for 15 minutes (the app's approval
+ *  window). The app approves its latest proposal on "yes", so an older poll must not count. */
+let approvalPoll = null;
+const POLL_TTL_MS = 15 * 60_000;
+
+/** "yes"/"no" from the owner's vote on the open approval poll, else null. */
+function approvalVote(m, update, sock) {
+  const id = update?.pollCreationMessageKey?.id;
+  const poll = approvalPoll;
+  const secret = sentMessages.get(id)?.messageContextInfo?.messageSecret;
+  if (!poll || poll.id !== id || !secret || !update.vote || Date.now() - poll.at > POLL_TTL_MS) return null;
+  const mine = [sock.user?.id, sock.user?.lid];
+  const choice = readVote(update.vote, {
+    pollId: id, secret, creators: mine,
+    voters: m.key.fromMe ? mine : [m.key.participant, m.key.remoteJid, m.key.participantAlt, m.key.remoteJidAlt],
+  });
+  if (choice) approvalPoll = null; // one answer per poll
+  return choice;
+}
 
 // Several pending turns in the same chat share one heartbeat. Presence is
 // best-effort and never blocks receipt, delivery, or the owner security gate.
@@ -165,6 +187,7 @@ async function deliver(command) {
     // Empty replies deliberately release non-owner chats without sending anything.
     const skipped = command.type === "reply" && !command.text;
     const messageId = skipped ? null : await sendConfirmed(connected ? activeSock : null, command, remember);
+    if (command.poll && messageId) approvalPoll = { id: messageId, at: Date.now() };
     if (command.requestId)
       emit({ type: "delivery", requestId: command.requestId, ok: true, messageId, skipped });
   } catch (e) {
@@ -379,6 +402,23 @@ function reconnect(dead) {
   }, wait);
 }
 
+/** WhatsApp turns away a client that reports an old Web version ("Connection Failure", before
+ *  any QR), and the version Baileys ships with goes stale within weeks. Ask for the current one
+ *  (WhatsApp Web first, then Baileys' own list); offline, Baileys' built-in version is used. */
+let waVersion;
+async function currentWaVersion() {
+  if (waVersion) return waVersion;
+  for (const latest of [fetchLatestWaWebVersion, fetchLatestBaileysVersion]) {
+    try {
+      const { version, isLatest } = await latest({ timeout: 8000 });
+      if (isLatest && Array.isArray(version) && version.length === 3) return (waVersion = version);
+    } catch {
+      // try the next source
+    }
+  }
+  return undefined;
+}
+
 async function start() {
   if (closing) return;
   messageClock = await clockReady;
@@ -418,8 +458,12 @@ async function start() {
     return result;
   };
   state.keys.set = (data) => persist(() => writeKeys(data));
+  startupStage = "version";
+  const version = await currentWaVersion();
+  if (closing) return;
   startupStage = "socket";
   const sock = makeWASocket({
+    ...(version ? { version } : {}),
     auth: state,
     printQRInTerminal: false,
     syncFullHistory: false,
@@ -520,6 +564,14 @@ async function start() {
       const name = m.pushName ?? phone;
 
       const content = normalizeMessageContent(m.message) ?? {};
+      if (content.pollUpdateMessage) {
+        // A tap on the approval poll is the owner's typed "yes" or "no".
+        const choice = approvalVote(m, content.pollUpdateMessage, sock);
+        if (choice) void askAgent(jid, { type: "message", from: phone, text: choice, fromName: name }).then(deliver);
+        continue;
+      }
+      // Answering in words closes the poll: a later tap must not approve what comes next.
+      if (text || content.documentMessage || content.imageMessage || content.videoMessage || content.audioMessage) approvalPoll = null;
       if (!content.documentMessage && !content.imageMessage && !content.videoMessage && !content.audioMessage && ["/stop", "/new"].includes(text.toLowerCase()))
         stopMediaDownloads();
       const document = content.documentMessage || content.imageMessage || content.videoMessage;

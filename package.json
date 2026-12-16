@@ -146,7 +146,7 @@
       "argparse": "2.0.1"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.8"
+      "minimatch": "^11.0.10"
     },
     "@capacitor/cli": {
       "tar": "^8.1.0"

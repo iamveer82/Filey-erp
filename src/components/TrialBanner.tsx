@@ -35,7 +35,7 @@ export default function TrialBanner() {
   if (access.plan !== "trial" && access.plan !== "ended") return null;
   const ended = access.plan === "ended";
   return (
-    <div role="status" className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5 text-[13px] shadow-lg">
+    <div role="status" className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-card py-1.5 ps-4 pe-1.5 text-[13px] shadow-lg">
       <span className={ended ? "font-medium text-foreground" : "text-muted-foreground"}>
         {ended
           ? "Your free trial has ended. Your data is view-only."

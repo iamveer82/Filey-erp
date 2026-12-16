@@ -510,14 +510,14 @@ export default function DeliveryChallan() {
                     <div className="mt-4 rounded-lg border border-border overflow-hidden">
                       <table className="w-full text-[13px]">
                         <thead>
-                          <tr className="text-left text-muted-foreground border-b border-border bg-hover/30">
+                          <tr className="text-start text-muted-foreground border-b border-border bg-hover/30">
                             <th className="px-4 py-2 font-medium text-[11.5px] w-10">
                               #
                             </th>
                             <th className="px-4 py-2 font-medium text-[11.5px]">
                               Description
                             </th>
-                            <th className="px-4 py-2 font-medium text-[11.5px] w-20 text-right">
+                            <th className="px-4 py-2 font-medium text-[11.5px] w-20 text-end">
                               Qty
                             </th>
                           </tr>
@@ -536,7 +536,7 @@ export default function DeliveryChallan() {
                                 <td className="px-4 py-2 text-foreground">
                                   {it.description}
                                 </td>
-                                <td className="px-4 py-2 text-right text-foreground tabular-nums">
+                                <td className="px-4 py-2 text-end text-foreground tabular-nums">
                                   {it.qty}
                                 </td>
                               </tr>
@@ -583,7 +583,7 @@ function DcEditor({
         // The preview's floating stamp/signature layers belong to one sheet.
         el.dataset.pdfSingle = "true";
         await downloadElementAsPdf(el, form.number || "challan");
-      } else window.print();
+      } else throw new Error("The challan preview is not ready yet. Try again in a moment.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not export delivery challan.");
     }
@@ -755,7 +755,7 @@ function DcEditor({
             <ResizablePanels
         left={
           <div className="no-print space-y-4">
-          {templateError && <div role="alert" className="text-sm text-danger">Could not load templates: {templateError}<button type="button" className="btn-ghost ml-2" onClick={reloadTemplates}>Retry</button></div>}
+          {templateError && <div role="alert" className="text-sm text-danger">Could not load templates: {templateError}<button type="button" className="btn-ghost ms-2" onClick={reloadTemplates}>Retry</button></div>}
 
           {/* Template */}
           <Step
@@ -794,10 +794,10 @@ function DcEditor({
                     key={tpl.id}
                     onClick={() => applyTemplate(tpl.id)}
                     aria-pressed={active}
-                    className={`group relative shrink-0 w-28 rounded-xl border-2 p-2 text-left transition-all cursor-pointer ${active ? "border-primary-400 bg-primary-50" : "border-brand-200 bg-white hover:border-primary-300"}`}
+                    className={`group relative shrink-0 w-28 rounded-xl border-2 p-2 text-start transition-all cursor-pointer ${active ? "border-primary-400 bg-primary-50" : "border-brand-200 bg-white hover:border-primary-300"}`}
                   >
                     {active && (
-                      <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-primary-400 text-ink grid place-items-center z-10">
+                      <span className="absolute top-1.5 end-1.5 w-4 h-4 rounded-full bg-primary-400 text-ink grid place-items-center z-10">
                         <Check size={11} strokeWidth={3} />
                       </span>
                     )}
@@ -811,7 +811,7 @@ function DcEditor({
                           removeTpl(tpl.id, tpl.name);
                         }}
                         onKeyDown={keyActivate(() => removeTpl(tpl.id, tpl.name))}
-                        className="absolute top-1.5 left-1.5 z-20 grid h-5 w-5 place-items-center rounded-full bg-white/90 text-brand-400 opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 cursor-pointer"
+                        className="absolute top-1.5 start-1.5 z-20 grid h-5 w-5 place-items-center rounded-full bg-white/90 text-brand-400 opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 cursor-pointer"
                       >
                         <Trash2 size={11} />
                       </span>
@@ -833,7 +833,7 @@ function DcEditor({
             <div className="flex items-center gap-3 mt-3 pt-3 border-t border-brand-100">
               <span className="text-xs font-medium text-brand-500">Accent</span>
               <ColorPicker value={form.accent} onChange={(hex) => set("accent", hex)} />
-              <span className="text-xs font-medium text-brand-500 ml-2">Font</span>
+              <span className="text-xs font-medium text-brand-500 ms-2">Font</span>
               <SelectMenu
                 ariaLabel="Font"
                 size="sm"
@@ -959,17 +959,17 @@ function DcEditor({
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs font-medium text-brand-400">
-                    <th className="py-2 pr-2 w-6">#</th>
+                  <tr className="text-start text-xs font-medium text-brand-400">
+                    <th className="py-2 pe-2 w-6">#</th>
                     <th className="py-2 px-2">Description</th>
-                    <th className="py-2 px-2 w-24 text-right">Qty</th>
+                    <th className="py-2 px-2 w-24 text-end">Qty</th>
                     <th className="w-8" />
                   </tr>
                 </thead>
                 <tbody>
                   {form.items.map((it, i) => (
                     <tr key={i} className="border-t border-brand-100">
-                      <td className="py-2 pr-2 text-brand-400">{i + 1}</td>
+                      <td className="py-2 pe-2 text-brand-400">{i + 1}</td>
                       <td className="py-2 px-2">
                         <input
                           aria-label={`Description for line ${i + 1}`}
@@ -983,7 +983,7 @@ function DcEditor({
                         <input
                           aria-label={`Quantity for line ${i + 1}`}
                           type="number"
-                          className="input tabular-nums text-right"
+                          className="input tabular-nums text-end"
                           value={it.qty || ""}
                           onChange={(e) => setItem(i, { qty: numInput(e.target.value) })}
                         />
@@ -1081,7 +1081,7 @@ function DcEditor({
       {viewOpen && <Modal open onClose={() => setViewOpen(false)} title={form.number || "Delivery challan preview"} size="3xl">
             <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3">
 
-              <button className="btn-ghost ml-auto" onClick={downloadPdf}><Download size={15} /> PDF</button>
+              <button className="btn-ghost ms-auto" onClick={downloadPdf}><Download size={15} /> PDF</button>
             </div>
             <DcPreview form={form} companyStampSig={companyStampSig} />
           </Modal>}
@@ -1139,7 +1139,7 @@ function DcPreview({
             </h1>
             <p className="text-sm text-brand-400 mt-1">#{form.number}</p>
           </div>
-          <div className="text-right text-sm">
+          <div className="text-end text-sm">
             <p className="font-bold text-[15px]" style={{ color: a }}>
               {clean(form.company_name)}
             </p>
@@ -1160,7 +1160,7 @@ function DcPreview({
               <p className="font-bold text-[17px]">{clean(form.party_name)}</p>
               <p className="text-sm text-brand-500">{clean(form.party_address)}</p>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               {form.ref_number && (
                 <p className="text-sm text-brand-500">Ref: {form.ref_number}</p>
               )}
@@ -1182,12 +1182,12 @@ function DcPreview({
         <table className="w-full text-sm mb-6">
           <thead>
             <tr
-              className="text-left text-xs font-semibold uppercase tracking-wider"
+              className="text-start text-xs font-semibold uppercase tracking-wider"
               style={{ color: a }}
             >
-              <th className="pb-3 pr-2 w-6">#</th>
+              <th className="pb-3 pe-2 w-6">#</th>
               <th className="pb-3 px-2">Description</th>
-              <th className="pb-3 px-2 w-24 text-right">Qty</th>
+              <th className="pb-3 px-2 w-24 text-end">Qty</th>
             </tr>
           </thead>
           <tbody>
@@ -1195,9 +1195,9 @@ function DcPreview({
               .filter((i) => i.description.trim())
               .map((it, i) => (
                 <tr key={i} className="border-t border-brand-100">
-                  <td className="py-3 pr-2 text-brand-400">{i + 1}</td>
+                  <td className="py-3 pe-2 text-brand-400">{i + 1}</td>
                   <td className="py-3 px-2 font-medium">{it.description}</td>
-                  <td className="py-3 px-2 text-right font-semibold tabular-nums">
+                  <td className="py-3 px-2 text-end font-semibold tabular-nums">
                     {it.qty}
                   </td>
                 </tr>
@@ -1210,7 +1210,7 @@ function DcPreview({
           className="flex justify-end mb-6 pt-4"
           style={{ borderTop: "2px solid #EAE4D6" }}
         >
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[28px] font-extrabold tabular-nums" style={{ color: a }}>
               {totalQty}
             </p>

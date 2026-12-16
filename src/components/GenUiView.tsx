@@ -17,7 +17,7 @@ const color = (i: number) => P[i % P.length];
 export function GenUiHeader({ title, children }: { title?: string; seed?: number; children?: React.ReactNode }) {
   return <>
     {(title || children) && (
-      <div className="flex items-center gap-1 border-b border-border py-1.5 pl-3.5 pr-1.5">
+      <div className="flex items-center gap-1 border-b border-border py-1.5 ps-3.5 pe-1.5">
         <div className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">{title}</div>
         {children}
       </div>
@@ -116,15 +116,15 @@ function Body({ view, onPrompt }: { view: GenUiViewSpec; onPrompt?: (text: strin
       <div className="max-h-96 overflow-auto rounded-lg border border-border">
         <table className="w-full text-[13px]">
           <thead className="sticky top-0" style={{ background: `${P[0]}1a` }}>
-            <tr className="text-left">
-              {view.columns?.map((col, c) => <th key={c} className={cn("px-2.5 py-2 font-semibold", numeric[c] && "text-right")} style={{ color: P[0] }}>{col}</th>)}
+            <tr className="text-start">
+              {view.columns?.map((col, c) => <th key={c} className={cn("px-2.5 py-2 font-semibold", numeric[c] && "text-end")} style={{ color: P[0] }}>{col}</th>)}
             </tr>
           </thead>
           <tbody>
             {view.rows?.map((row, r) => (
               <tr key={r} className="border-t border-border even:bg-muted/50">
                 {view.columns?.map((_, c) => (
-                  <td key={c} className={cn("px-2.5 py-1.5", numeric[c] && "text-right tabular-nums", typeof row[c] === "number" && (row[c] as number) < 0 && "text-danger")}>{fmt(row[c])}</td>
+                  <td key={c} className={cn("px-2.5 py-1.5", numeric[c] && "text-end tabular-nums", typeof row[c] === "number" && (row[c] as number) < 0 && "text-danger")}>{fmt(row[c])}</td>
                 ))}
               </tr>
             ))}
@@ -140,7 +140,7 @@ function Body({ view, onPrompt }: { view: GenUiViewSpec; onPrompt?: (text: strin
       <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
         {view.items?.map((item, i) => (
           <div key={i} className="relative overflow-hidden rounded-xl border px-3.5 py-3" style={{ background: `${color(i)}12`, borderColor: `${color(i)}38` }}>
-            <span className="absolute inset-y-0 left-0 w-1" style={{ background: color(i) }} />
+            <span className="absolute inset-y-0 start-0 w-1" style={{ background: color(i) }} />
             <div className="text-[12px] font-medium" style={{ color: color(i) }}>{item.label}</div>
             <div className="mt-0.5 text-[20px] font-semibold tabular-nums tracking-tight text-foreground">{fmt(item.value, view.unit)}</div>
             {item.change && (

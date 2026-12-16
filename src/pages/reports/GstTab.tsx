@@ -34,11 +34,11 @@ function Table({ title, note, head, rows, onCsv }: { title: string; note?: strin
     {rows.length === 0 ? <p className="rounded-xl border border-border bg-card p-3 text-sm text-muted-foreground">Nothing in this section for the month.</p> :
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full min-w-[720px] text-sm">
-          <thead><tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground">
-            {head.map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${i >= head.length - 5 ? "text-right" : ""}`}>{h}</th>)}
+          <thead><tr className="border-b border-border text-start text-[11px] uppercase tracking-wide text-muted-foreground">
+            {head.map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${i >= head.length - 5 ? "text-end" : ""}`}>{h}</th>)}
           </tr></thead>
           <tbody>{rows.map((row, r) => <tr key={r} className="border-b border-border last:border-0">
-            {row.map((cell, i) => <td key={i} className={`px-3 py-2 text-ink ${i >= row.length - 5 ? "text-right tabular-nums" : ""}`}>{cell}</td>)}
+            {row.map((cell, i) => <td key={i} className={`px-3 py-2 text-ink ${i >= row.length - 5 ? "text-end tabular-nums" : ""}`}>{cell}</td>)}
           </tr>)}</tbody>
         </table>
       </div>}
@@ -171,8 +171,8 @@ export default function GstTab({ company }: { company: CompanyProfile }) {
       </div>
 
       {r1.problems.length > 0 && <details className="mb-6 rounded-xl border border-warning/40 bg-warning/5 p-3 text-sm">
-        <summary className="cursor-pointer font-medium"><AlertTriangle size={14} className="mr-1 inline" />{r1.problems.length} thing{r1.problems.length === 1 ? "" : "s"} to fix before filing</summary>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">{r1.problems.slice(0, 100).map((p, i) => <li key={i}><span className="font-medium text-ink">{p.number}</span>: {p.problem}</li>)}</ul>
+        <summary className="cursor-pointer font-medium"><AlertTriangle size={14} className="me-1 inline" />{r1.problems.length} thing{r1.problems.length === 1 ? "" : "s"} to fix before filing</summary>
+        <ul className="mt-2 list-disc space-y-1 ps-5 text-muted-foreground">{r1.problems.slice(0, 100).map((p, i) => <li key={i}><span className="font-medium text-ink">{p.number}</span>: {p.problem}</li>)}</ul>
       </details>}
 
       <h2 className="mb-3 text-base font-semibold">GSTR-3B</h2>

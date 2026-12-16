@@ -93,7 +93,7 @@ export function ResizablePanels({
             setCollapsed(false);
             setWidth((w) => Math.max(minRightWidth, Math.min(maxRightWidth, w + (e.key === "ArrowLeft" ? 20 : -20))));
           }}
-          className="absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 hidden xl:grid place-items-center w-5 h-12 rounded-full border border-brand-200 bg-white text-brand-400 hover:text-ink hover:border-brand-400 cursor-col-resize shadow-sm"
+          className="absolute start-0 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 hidden xl:grid place-items-center w-5 h-12 rounded-full border border-brand-200 bg-white text-brand-400 hover:text-ink hover:border-brand-400 cursor-col-resize shadow-sm"
           title="Drag to resize preview"
           aria-label="Drag to resize preview"
         >
@@ -103,7 +103,7 @@ export function ResizablePanels({
         {/* Collapse / expand toggle */}
         <button
           onClick={toggle}
-          className="btn-ghost absolute top-2 right-2 z-20 h-10 w-10 p-0"
+          className="btn-ghost absolute top-2 end-2 z-20 h-10 w-10 p-0"
           aria-expanded={!collapsed}
           aria-label={collapsed ? "Expand preview" : "Minimize preview"}
           title={collapsed ? "Expand preview" : "Minimize preview"}
@@ -119,7 +119,7 @@ export function ResizablePanels({
         <div
           aria-hidden={collapsed || undefined}
           inert={collapsed || undefined}
-          className={collapsed ? "fixed left-[-99999px] top-0 pointer-events-none" : "xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto"}
+          className={collapsed ? "fixed start-[-99999px] top-0 pointer-events-none" : "xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto"}
           style={collapsed ? { width: defaultRightWidth } : undefined}
         >
           {right}

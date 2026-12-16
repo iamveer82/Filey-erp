@@ -420,7 +420,7 @@ export function CustomerAdvancesPanel() {
                   onClick={() => setExpanded(isOpen ? null : p.id)}
                 >
                   <span className="truncate text-brand-700 hover:text-ink">{p.name}</span>
-                  <span className="font-medium text-ink shrink-0 ml-2">{aed(p.total)}</span>
+                  <span className="font-medium text-ink shrink-0 ms-2">{aed(p.total)}</span>
                 </button>
                 {isOpen && partyRows.length > 0 && (
                   <ul className="divide-y divide-brand-100 border-t border-brand-100">

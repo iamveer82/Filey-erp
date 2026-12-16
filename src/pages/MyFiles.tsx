@@ -341,7 +341,8 @@ export default function MyFiles({ embedded = false }: { embedded?: boolean }) {
   const download = async (f: SavedFile) => {
     setBusyId(f.id);
     try {
-      if (isNativeApp()) {
+      // The desktop webview ignores <a download> links: save through the native dialog.
+      if (isNativeApp() || hasTauri) {
         const bytes = await fileBytes(f);
         if (!bytes) throw new Error("Could not read this file.");
         await saveBytes(f.name, bytes, f.mime);
@@ -659,7 +660,7 @@ export default function MyFiles({ embedded = false }: { embedded?: boolean }) {
                   ))}
                 </div>
               )}
-              <div className="ml-auto text-[12px] text-muted-foreground">
+              <div className="ms-auto text-[12px] text-muted-foreground">
                 {visibleFiles.length} {visibleFiles.length === 1 ? "file" : "files"}
               </div>
             </div>
@@ -732,9 +733,9 @@ export default function MyFiles({ embedded = false }: { embedded?: boolean }) {
         {drag ? (
           <div className="rounded-lg border border-border bg-card px-3 py-1.5 text-[12px] font-medium text-foreground shadow-lg">
             {drag.type === "folder" ? (
-              <Folder size={13} className="mr-1 inline" />
+              <Folder size={13} className="me-1 inline" />
             ) : (
-              <FileIcon name={drag.name} className="mr-1 inline h-3.5 w-3.5" />
+              <FileIcon name={drag.name} className="me-1 inline h-3.5 w-3.5" />
             )}
             {drag.name}
           </div>
@@ -855,7 +856,7 @@ function FolderCard({
       </span>
       <button
         onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-start cursor-pointer"
       >
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
           <Folder size={15} />
@@ -931,7 +932,7 @@ function FileRow({
       )}
       <button
         onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
+        className="flex min-w-0 flex-1 items-center gap-3 text-start cursor-pointer"
       >
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
           <FileIcon name={file.name} className="h-4 w-4" />
@@ -994,7 +995,7 @@ function MoveMenu({
       <div className="max-h-72 overflow-auto">
         <button
           onClick={() => onPick(null)}
-          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors hover:bg-hover text-foreground disabled:text-muted-foreground/60 disabled:hover:bg-transparent"
+          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[13px] transition-colors hover:bg-hover text-foreground disabled:text-muted-foreground/60 disabled:hover:bg-transparent"
           disabled={file.folderId === null}
         >
           <FolderOpen size={14} className="text-muted-foreground" /> My Files (root)
@@ -1004,7 +1005,7 @@ function MoveMenu({
             key={f.id}
             onClick={() => onPick(f.id)}
             disabled={file.folderId === f.id}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors hover:bg-hover text-foreground disabled:text-muted-foreground/60 disabled:hover:bg-transparent"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[13px] transition-colors hover:bg-hover text-foreground disabled:text-muted-foreground/60 disabled:hover:bg-transparent"
             style={{ paddingLeft: 8 + f.depth * 16 }}
           >
             <Folder size={14} className="text-muted-foreground" /> {f.name}

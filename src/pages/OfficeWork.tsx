@@ -122,7 +122,7 @@ function OfficeWork() {
         })()}
         {hasTauri && (wide || tabs.some(t => t.id === current && t.app !== "letters")) && (
           <button type="button" aria-label={wide ? "Exit full window" : "Full window"} title={wide ? "Exit full window" : "Full window"} onClick={() => setWide(w => !w)}
-            className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground">
+            className="ms-auto grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground">
             {wide ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
           </button>
         )}
@@ -220,12 +220,12 @@ function TabButton({ selected, onSelect, label, icon, onClose }: { selected: boo
   return (
     <div className={`group flex h-8 shrink-0 items-center rounded-lg transition-colors ${selected ? "bg-card text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:bg-card/70 hover:text-foreground"}`}>
       <button type="button" role="tab" aria-selected={selected} onClick={onSelect} title={label}
-        className={`flex h-full items-center gap-1.5 text-[13px] font-medium ${onClose ? "pl-2.5 pr-1" : "px-3"}`}>
+        className={`flex h-full items-center gap-1.5 text-[13px] font-medium ${onClose ? "ps-2.5 pe-1" : "px-3"}`}>
         {icon}<span className="max-w-44 truncate">{label}</span>
       </button>
       {onClose && (
         <button type="button" aria-label={`Close ${label}`} onClick={onClose}
-          className={`mr-1 grid h-5 w-5 place-items-center rounded-md hover:bg-hover hover:text-foreground focus-visible:opacity-100 ${selected ? "" : "opacity-0 group-hover:opacity-100"}`}>
+          className={`me-1 grid h-5 w-5 place-items-center rounded-md hover:bg-hover hover:text-foreground focus-visible:opacity-100 ${selected ? "" : "opacity-0 group-hover:opacity-100"}`}>
           <X size={12} />
         </button>
       )}

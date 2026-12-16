@@ -2792,9 +2792,6 @@ export async function downloadFile(f: OutFile): Promise<boolean> {
   return (await saveBytes(f.name, f.bytes.slice(), MIME[ext] ?? "application/octet-stream")) !== null;
 }
 
-/** Capture a DOM element as a PDF and download it.
- *  Uses html-to-image to render the element to PNG, then pdf-lib to
- *  wrap it in a proper PDF file. Falls back to window.print() on error. */
 /** Render an element (or each of its direct A4-page children) to a PDF.
  *  If `el` contains multiple direct page children, each becomes one PDF page.
  *  Otherwise the element itself is captured as a single page. */
@@ -3158,16 +3155,18 @@ export async function elementToPdfBytes(el: HTMLElement, name: string): Promise<
 
 /** Capture and download. Resolves `true` when the file was actually written
  *  (native save dialog or browser download), `false` when the native dialog
- *  was cancelled or it fell back to print — callers that react to an export (e.g. to
- *  record a payslip) check the result. */
+ *  was cancelled — callers that react to an export (e.g. to record a payslip)
+ *  check the result. A failed capture throws for the caller's error toast.
+ *  It never opens the print dialog: that is not a download, and the A4 sheet
+ *  plus the print page margins spilled onto a second page. */
 export async function downloadElementAsPdf(el: HTMLElement, name: string) {
   try {
     return await downloadFile(await elementToPdfBytes(el, name));
   } catch (e) {
     if (e instanceof TemplateBackgroundError || e instanceof InvoiceLayoutOverflowError) throw e;
     console.error("PDF export failed:", e);
-    window.print();
-    return false;
+    // html-to-image rejects with a bare image error Event when a picture fails to load.
+    throw new Error(`The PDF could not be made: ${e instanceof Error ? e.message : "a picture in the document could not be loaded"}. Nothing was saved.`);
   }
 }
 

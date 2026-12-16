@@ -35,7 +35,7 @@ function ManageRow({
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className="w-full flex items-center gap-3 py-4 text-left transition-colors enabled:hover:bg-hover disabled:cursor-default"
+      className="w-full flex items-center gap-3 py-4 text-start transition-colors enabled:hover:bg-hover disabled:cursor-default"
     >
       <span className={`shrink-0 ${danger ? "text-danger" : "text-muted-foreground"}`}>
         {icon}

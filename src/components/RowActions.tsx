@@ -160,7 +160,7 @@ export function QuickViewModal({
               </div>
             )}
           </div>
-          <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1">
+          <div className="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1">
             {onPrint && (
               <button
                 type="button"
@@ -210,17 +210,17 @@ export function QuickViewModal({
             <div className="rounded-lg border border-border overflow-hidden">
               <table role="table" className="block w-full text-[13px] sm:table">
                 <thead className="hidden sm:table-header-group">
-                  <tr className="text-left text-muted-foreground border-b border-border bg-hover/30">
+                  <tr className="text-start text-muted-foreground border-b border-border bg-hover/30">
                     <th className="px-4 py-2 font-medium text-[11.5px]">
                       Description
                     </th>
-                    <th className="px-4 py-2 font-medium text-[11.5px] w-16 text-right">
+                    <th className="px-4 py-2 font-medium text-[11.5px] w-16 text-end">
                       Qty
                     </th>
-                    <th className="px-4 py-2 font-medium text-[11.5px] w-24 text-right">
+                    <th className="px-4 py-2 font-medium text-[11.5px] w-24 text-end">
                       Unit price
                     </th>
-                    <th className="px-4 py-2 font-medium text-[11.5px] w-28 text-right">
+                    <th className="px-4 py-2 font-medium text-[11.5px] w-28 text-end">
                       Amount
                     </th>
                   </tr>
@@ -229,15 +229,15 @@ export function QuickViewModal({
                   {data.items.map((it, i) => (
                     <tr key={i} role="row" className="grid grid-cols-3 border-b border-border last:border-0 sm:table-row">
                       <td role="cell" className="col-span-3 block px-4 py-2 text-foreground break-words [overflow-wrap:anywhere] sm:table-cell">{it.desc}</td>
-                      <td role="cell" className="block min-w-0 px-3 py-2 text-right text-foreground break-words tabular-nums sm:table-cell sm:px-4">
+                      <td role="cell" className="block min-w-0 px-3 py-2 text-end text-foreground break-words tabular-nums sm:table-cell sm:px-4">
                         <span className="mb-1 block text-[11px] text-muted-foreground sm:hidden">Qty</span>
                         {it.qty}
                       </td>
-                      <td role="cell" className="block min-w-0 px-3 py-2 text-right text-foreground break-words tabular-nums sm:table-cell sm:px-4">
+                      <td role="cell" className="block min-w-0 px-3 py-2 text-end text-foreground break-words tabular-nums sm:table-cell sm:px-4">
                         <span className="mb-1 block text-[11px] text-muted-foreground sm:hidden">Unit price</span>
                         {Number(it.price || 0).toFixed(2)}
                       </td>
-                      <td role="cell" className="block min-w-0 px-3 py-2 text-right text-foreground break-words tabular-nums sm:table-cell sm:px-4">
+                      <td role="cell" className="block min-w-0 px-3 py-2 text-end text-foreground break-words tabular-nums sm:table-cell sm:px-4">
                         <span className="mb-1 block text-[11px] text-muted-foreground sm:hidden">Amount</span>
                         {Number(
                           it.amount ?? Number(it.qty || 0) * Number(it.price || 0)

@@ -70,20 +70,20 @@ export function SalesJournalTemplate({ data }: SalesJournalTemplateProps) {
       </div>
 
       {/* Main table */}
-      <table className="w-full text-left border border-neutral-900">
+      <table className="w-full text-start border border-neutral-900">
         <thead>
           <tr className="bg-neutral-900 text-white text-[9px] uppercase tracking-wider">
             <th className="px-1.5 py-1 w-6">SL</th>
             <th className="px-1.5 py-1 w-14">Date</th>
             <th className="px-1.5 py-1">Description</th>
             <th className="px-1.5 py-1 w-8">Unit</th>
-            <th className="px-1.5 py-1 text-right w-10">Qty</th>
-            <th className="px-1.5 py-1 text-right w-10">Rate</th>
-            <th className="px-1.5 py-1 text-right w-14">Amount</th>
-            <th className="px-1.5 py-1 text-right w-10">{regime.taxLabel}</th>
-            <th className="px-1.5 py-1 text-right w-14">Total</th>
+            <th className="px-1.5 py-1 text-end w-10">Qty</th>
+            <th className="px-1.5 py-1 text-end w-10">Rate</th>
+            <th className="px-1.5 py-1 text-end w-14">Amount</th>
+            <th className="px-1.5 py-1 text-end w-10">{regime.taxLabel}</th>
+            <th className="px-1.5 py-1 text-end w-14">Total</th>
             <th className="px-1.5 py-1 w-20">Invoice No.</th>
-            <th className="px-1.5 py-1 text-right w-14">Received</th>
+            <th className="px-1.5 py-1 text-end w-14">Received</th>
           </tr>
         </thead>
         <tbody>
@@ -93,29 +93,29 @@ export function SalesJournalTemplate({ data }: SalesJournalTemplateProps) {
               <td className="px-1.5 py-0.5">{t.date}</td>
               <td className="px-1.5 py-0.5">{t.description}</td>
               <td className="px-1.5 py-0.5">{t.unit || "-"}</td>
-              <td className="px-1.5 py-0.5 text-right">{t.qty || "-"}</td>
-              <td className="px-1.5 py-0.5 text-right">{t.rate || "-"}</td>
-              <td className="px-1.5 py-0.5 text-right">{t.amount || "-"}</td>
-              <td className="px-1.5 py-0.5 text-right">{t.vat || "-"}</td>
-              <td className="px-1.5 py-0.5 text-right">{t.total || "-"}</td>
+              <td className="px-1.5 py-0.5 text-end">{t.qty || "-"}</td>
+              <td className="px-1.5 py-0.5 text-end">{t.rate || "-"}</td>
+              <td className="px-1.5 py-0.5 text-end">{t.amount || "-"}</td>
+              <td className="px-1.5 py-0.5 text-end">{t.vat || "-"}</td>
+              <td className="px-1.5 py-0.5 text-end">{t.total || "-"}</td>
               <td className="px-1.5 py-0.5">{t.invoiceNo || "-"}</td>
-              <td className="px-1.5 py-0.5 text-right">
+              <td className="px-1.5 py-0.5 text-end">
                 {t.received !== "—" ? Number(t.received).toFixed(2) : "-"}
               </td>
             </tr>
           ))}
           {/* Total row */}
           <tr className="bg-neutral-900 text-white font-bold">
-            <td colSpan={6} className="px-1.5 py-1.5 text-right">
+            <td colSpan={6} className="px-1.5 py-1.5 text-end">
               TOTAL SUMMARY
             </td>
-            <td className="px-1.5 py-1.5 text-right">
+            <td className="px-1.5 py-1.5 text-end">
               {num(summary.totalSales - summary.totalVat)}
             </td>
-            <td className="px-1.5 py-1.5 text-right">{num(summary.totalVat)}</td>
-            <td className="px-1.5 py-1.5 text-right">{num(summary.totalSales)}</td>
+            <td className="px-1.5 py-1.5 text-end">{num(summary.totalVat)}</td>
+            <td className="px-1.5 py-1.5 text-end">{num(summary.totalSales)}</td>
             <td></td>
-            <td className="px-1.5 py-1.5 text-right">{num(summary.totalReceived)}</td>
+            <td className="px-1.5 py-1.5 text-end">{num(summary.totalReceived)}</td>
           </tr>
         </tbody>
       </table>

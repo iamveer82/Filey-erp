@@ -27,6 +27,7 @@ it("sends to the named chat only", async () => {
   await expect(tool.run({ to: "virendra.pvt", thread_id: "th1", text: "Hi" })).resolves.toMatchObject({ ok: true, message_id: "m1" });
   expect(ig.send).toHaveBeenCalledWith("c1", "3060152934321118", "Hi");
   await expect(tool.run({ to: "someone.else", thread_id: "th1", text: "Hi" })).resolves.toMatchObject({ error: expect.stringContaining("not @someone.else") });
-  await expect(tool.run({ to: "new.customer", text: "Hi" })).resolves.toMatchObject({ error: expect.stringContaining("thread_id") });
+  // Someone with no chat yet goes through instagram.com (desktop only), never through another chat.
+  await expect(tool.run({ to: "new.customer", text: "Hi" })).resolves.toMatchObject({ error: expect.stringContaining("instagram.com") });
   expect(ig.send).toHaveBeenCalledTimes(1);
 });

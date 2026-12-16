@@ -1636,7 +1636,7 @@ function FieldControl({
           onChange={(e) => onChange(e.target.value)}
           className="flex-1 accent-foreground cursor-pointer"
         />
-        <span className="w-12 shrink-0 text-right text-xs font-medium tabular-nums text-brand-500">
+        <span className="w-12 shrink-0 text-end text-xs font-medium tabular-nums text-brand-500">
           {(f.max ?? 1) <= 1 ? `${Math.round(parseFloat(value || "0") * 100)}%` : value}
         </span>
       </div>
@@ -1695,7 +1695,7 @@ function FieldControl({
           <img
             src={value}
             alt="Signature preview"
-            className="ml-2 h-6 w-6 rounded object-contain"
+            className="ms-2 h-6 w-6 rounded object-contain"
           />
         )}
       </label>

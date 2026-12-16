@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   deliverFile: vi.fn(),
   forget: vi.fn(),
   sendWa: vi.fn(),
+  sendPoll: vi.fn(),
 }));
 // Filey Agent (Hermes) answers channel turns; the fake keeps the old (messages, options) shape.
 vi.mock("../fileyAgent", () => ({
@@ -65,6 +66,7 @@ vi.mock("../waBridge", () => ({
   replyWa: mocks.reply,
   sendWa: mocks.sendWa,
   sendWaFile: mocks.sendFile,
+  sendWaPoll: mocks.sendPoll,
   onBridgeState: (callback: typeof state.bridge) => { state.bridge = callback; },
   onWaMessage: (callback: typeof state.message) => {
     state.message = callback;
@@ -83,6 +85,7 @@ beforeEach(async () => {
   mocks.reply.mockResolvedValue(undefined);
   mocks.sendFile.mockResolvedValue("accepted-file-id");
   mocks.sendWa.mockResolvedValue("sent-id");
+  mocks.sendPoll.mockResolvedValue("poll-id");
   mocks.bridgeState.mockReset().mockResolvedValue({ state: "connected", me: "971500000001@s.whatsapp.net", sessionId: "session-one" });
   mocks.ttsAvailable.mockReturnValue(false);
   mocks.deliverFile.mockReset().mockResolvedValue({ name: "reply.mp3", path: "C:/Exports/Filey AI/602f50ce-5d84-4f65-80c8-2b72e59d9e3a/reply.mp3" });
@@ -283,7 +286,9 @@ it("consumes approval for exactly one matching call", async () => {
   });
   send("proposal", "email invoice 5");
   await answered("proposal");
-  expect(mocks.reply).toHaveBeenCalledWith("proposal", expect.stringContaining('email_invoice {"id":5}?\nReply YES to approve'), "session-one");
+  // WhatsApp asks with a Yes/No poll under the reply instead of an approval block in the text.
+  await vi.waitFor(() => expect(mocks.sendPoll).toHaveBeenCalledWith("971500000001@s.whatsapp.net", 'email_invoice {"id":5}?', "session-one"));
+  expect(mocks.reply).toHaveBeenCalledWith("proposal", expect.not.stringContaining("Reply YES"), "session-one");
   mocks.agent.mockImplementationOnce(async (_messages, opts) => {
     expect(opts.confirm("email_invoice", { id: 5 })).toBe(true);
     expect(opts.confirm("email_invoice", { id: 5 })).toBe(false);
@@ -292,6 +297,51 @@ it("consumes approval for exactly one matching call", async () => {
   });
   send("approval", "YES");
   await answered("approval");
+});
+
+it("asks a card waiting in Filey's own chat as a poll here, and a tap answers it there", async () => {
+  const { askOnPhone } = await import("../agentApprovals");
+  const pollSent = () => vi.waitFor(() => expect(mocks.log).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringContaining("[Poll]") }), expect.anything()));
+  // An older WhatsApp proposal: the newer poll replaces it, so a later YES must not approve it.
+  mocks.agent.mockImplementationOnce(async (_messages, opts) => { opts.confirm("email_invoice", { id: 5 }); return "Approve?"; });
+  send("older", "email invoice 5");
+  await answered("older");
+  mocks.log.mockClear();
+
+  const settle = vi.fn();
+  askOnPhone('Send "Hi" to Rennox on WhatsApp?', settle);
+  await pollSent();
+  expect(mocks.sendPoll).toHaveBeenLastCalledWith("971500000001@s.whatsapp.net", 'Send "Hi" to Rennox on WhatsApp?', "session-one");
+  send("vote", "yes");
+  await answered("vote");
+  expect(settle).toHaveBeenCalledWith(true);
+  expect(mocks.reply).toHaveBeenCalledWith("vote", expect.stringContaining("Approved"), "session-one");
+
+  // Answered in the app first: a tap afterwards only says so, and never reaches the agent.
+  mocks.log.mockClear();
+  const withdraw = askOnPhone("Mark invoice paid?", settle);
+  await pollSent();
+  withdraw();
+  send("late", "yes");
+  await answered("late");
+  expect(mocks.reply).toHaveBeenCalledWith("late", expect.stringContaining("already answered in Filey"), "session-one");
+  expect(settle).toHaveBeenCalledOnce();
+  expect(mocks.agent).toHaveBeenCalledOnce();
+
+  // Nothing waits now: a YES is an ordinary message, and the older proposal is gone.
+  mocks.agent.mockImplementationOnce(async (_messages, opts) => {
+    expect(opts.confirm("email_invoice", { id: 5 })).toBe(false);
+    return "Nothing to approve.";
+  });
+  send("plain-yes", "YES");
+  await answered("plain-yes");
+});
+
+it("falls back to a typed YES question when the approval poll cannot be sent", async () => {
+  mocks.sendPoll.mockRejectedValueOnce(new Error("WhatsApp disconnected"));
+  mocks.agent.mockImplementationOnce(async (_messages, opts) => { opts.confirm("email_invoice", { id: 7 }); return ""; });
+  send("poll-down", "email invoice 7");
+  await vi.waitFor(() => expect(mocks.sendWa).toHaveBeenCalledWith("971500000001@s.whatsapp.net", expect.stringContaining('email_invoice {"id":7}?\nReply YES to approve'), "session-one"));
 });
 
 it("approves the same call even when the model reorders its arguments", async () => {

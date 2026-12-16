@@ -260,7 +260,7 @@ export default function CommandPalette() {
                   <button
                     onMouseEnter={() => setActive(i)}
                     onClick={() => it.run()}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left ${
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start ${
                       i === active
                         ? "bg-primary-100 dark:bg-primary-400/15"
                         : "hover:bg-brand-50 dark:hover:bg-white/5"

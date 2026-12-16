@@ -41,6 +41,32 @@ export const wasParked = (args: object): boolean => parked.has(args);
 const asked = new WeakSet<object>();
 export const markAsked = (args: object): void => { asked.add(args); };
 export const wasAsked = (args: object): boolean => asked.has(args);
+/** The change the owner typed instead of approving (same object identity), e.g. "make it shorter". */
+const revisions = new WeakMap<object, string>();
+export const markRevision = (args: object, change: string): void => { revisions.set(args, change); };
+export const revisionFor = (args: object): string | undefined => revisions.get(args);
+
+/** A card waiting in Filey's own chat is also asked on the owner's phone (a WhatsApp poll,
+ *  registered by waAgent on the desktop), so it can be answered in either place. */
+let phoneAsk: ((question: string) => void) | null = null;
+let deskAsk: { settle: (yes: boolean) => void; at: number } | null = null;
+export const setPhoneAsk = (ask: ((question: string) => void) | null): void => { phoneAsk = ask; };
+/** Returns the call that withdraws the phone question once the card is answered in the app. */
+export function askOnPhone(question: string, settle: (yes: boolean) => void): () => void {
+  const ask = { settle, at: Date.now() };
+  deskAsk = ask;
+  phoneAsk?.(question);
+  return () => { if (deskAsk === ask) deskAsk = null; };
+}
+/** The owner's Yes or No from the phone for the card waiting in the app; false when none waits.
+ *  15 minutes, the same window as WhatsApp's own approvals. */
+export function answerDeskAsk(yes: boolean, now = Date.now()): boolean {
+  const ask = deskAsk;
+  if (!ask || now - ask.at > 15 * 60_000) return false;
+  deskAsk = null;
+  ask.settle(yes);
+  return true;
+}
 
 function load(): ApprovalRequest[] {
   try {

@@ -316,7 +316,7 @@ export default function CompanyMessages({
                   onDelete={remove}
                 />
                 {(replies.length > 0 || replyTo === m.id) && (
-                  <div className="ml-6 mt-2 space-y-2 border-l border-border pl-3">
+                  <div className="ms-6 mt-2 space-y-2 border-s border-border ps-3">
                     {replies.map((r) => (
                       <MessageRow
                         key={r.id}

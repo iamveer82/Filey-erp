@@ -143,7 +143,7 @@ function Inbox({ source }: { source: InboxSource }) {
   return <div className="space-y-3">
     {error && <ErrorBanner message={error} />}
     <div className="grid min-h-[480px] overflow-hidden rounded-2xl border border-border bg-card md:grid-cols-[300px_1fr]">
-      <div className={cn("border-border md:border-r", open && "hidden md:block")}>
+      <div className={cn("border-border md:border-e", open && "hidden md:block")}>
         <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
           <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground"><span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" /> Live · {source.label}</span>
           <button type="button" className="btn-ghost h-8 text-xs" onClick={() => { void loadThreads(); }}><RefreshCw size={13} /> Refresh</button>
@@ -153,7 +153,7 @@ function Inbox({ source }: { source: InboxSource }) {
           : <ul className="divide-y divide-border">
               {threads.map(thread => <li key={thread.id}>
                 <button type="button" onClick={() => setOpen(thread)}
-                  className={cn("w-full px-4 py-3 text-left hover:bg-hover", open?.id === thread.id && "bg-hover")}>
+                  className={cn("w-full px-4 py-3 text-start hover:bg-hover", open?.id === thread.id && "bg-hover")}>
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate font-medium text-foreground">@{thread.with}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">{when(thread.updated)}</span>
@@ -217,7 +217,7 @@ function AutoReplies() {
     {error && <ErrorBanner message={error} />}
     <div className="flex flex-wrap items-center gap-2">
       <p className="text-sm text-muted-foreground">Rules answer new DMs and comments on your recent posts. They run on this computer while Filey is open, in the tray too.</p>
-      <button type="button" className="btn-primary ml-auto" onClick={() => setForm({ on: "dm", keywords: "", reply: "", publicReply: "" })}><Plus size={15} /> New auto-reply</button>
+      <button type="button" className="btn-primary ms-auto" onClick={() => setForm({ on: "dm", keywords: "", reply: "", publicReply: "" })}><Plus size={15} /> New auto-reply</button>
     </div>
 
     {form && <form className="space-y-3 rounded-2xl border border-border bg-card p-4" onSubmit={e => { e.preventDefault(); void save(); }}>

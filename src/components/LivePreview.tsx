@@ -126,12 +126,12 @@ export default function LivePreview({
           </div>
         )}
         {busy && img && (
-          <div className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-white/90 dark:bg-card/90">
+          <div className="absolute end-2 top-2 grid h-7 w-7 place-items-center rounded-full bg-white/90 dark:bg-card/90">
             <Loader2 size={14} className="animate-spin text-foreground" />
           </div>
         )}
         {!busy && img && (
-          <span className="absolute left-2 top-2 rounded-full bg-card/90 px-2 py-0.5 text-[10px] font-medium text-foreground">
+          <span className="absolute start-2 top-2 rounded-full bg-card/90 px-2 py-0.5 text-[10px] font-medium text-foreground">
             LIVE PREVIEW
           </span>
         )}

@@ -333,7 +333,7 @@ export default function AiSettings() {
 
       <SettingsSection title="Connection" description="Add your key, choose a model and test the connection. Chat and agent actions use this model."
         actions={<>
-          <p className="mr-auto max-w-sm text-xs leading-relaxed text-muted-foreground">Testing saves these settings and sends a short greeting. Provider usage limits apply.</p>
+          <p className="me-auto max-w-sm text-xs leading-relaxed text-muted-foreground">Testing saves these settings and sends a short greeting. Provider usage limits apply.</p>
           <button type="button" onClick={() => void run("save")} disabled={!!busy || !dirty} className="btn-ghost rounded-full">
             {busy === "save" ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}Save changes
           </button>
@@ -349,10 +349,10 @@ export default function AiSettings() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-0 flex-1 basis-48">
-              <input id="ai-api-key" className="input w-full pr-11" type={showKey ? "text" : "password"} autoComplete="off" spellCheck={false}
+              <input id="ai-api-key" className="input w-full pe-11" type={showKey ? "text" : "password"} autoComplete="off" spellCheck={false}
                 disabled={!!busy} value={cfg.apiKey} onChange={event => update({ apiKey: event.target.value })}
                 placeholder={savedKey && !keyChanged ? "Saved key · enter a new key to replace" : local ? "Only if server authentication is enabled" : "Paste your provider's API key"} />
-              <button type="button" className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40"
+              <button type="button" className="absolute end-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40"
                 disabled={!cfg.apiKey || !!busy} aria-label={showKey ? "Hide API key" : "Show API key"} aria-pressed={showKey} onClick={() => setShowKey(!showKey)}>
                 {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>

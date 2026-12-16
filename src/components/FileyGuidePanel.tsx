@@ -96,7 +96,7 @@ export default function FileyGuidePanel({ id, scope, onClose, onMinimize, onChoo
           {!available && <p className="text-xs text-muted-foreground">This section is unavailable in your workspace. You can still read its guide.</p>}
         </div>
         <details className="mt-6" open={allSteps} onToggle={event => setAllSteps(event.currentTarget.open)}><summary className="text-xs text-muted-foreground cursor-pointer">Read all steps</summary>
-          <ol className="mt-3 space-y-3 list-decimal pl-4 text-sm leading-relaxed">{guide.steps.map((text, index) => <li key={index}>{text}</li>)}</ol>
+          <ol className="mt-3 space-y-3 list-decimal ps-4 text-sm leading-relaxed">{guide.steps.map((text, index) => <li key={index}>{text}</li>)}</ol>
         </details>
         <label className="block mt-6 text-xs text-muted-foreground">Explore another guide
           <select className="input mt-2 text-sm w-full" value={id} onChange={event => { setPlaying(false); onChoose(event.target.value); }}>

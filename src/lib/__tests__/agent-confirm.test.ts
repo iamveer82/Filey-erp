@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runTool, setToolConfirm, approvalArgs, redactArgs } from "../aiTools";
 import { isOwnerNumber, waMessageExpired } from "../waAgent";
 import { setDataMode } from "../dataMode";
+import { markRevision } from "../agentApprovals";
 
 /* The WhatsApp path routes sensitive-tool approval over chat instead of the
  * in-app modal, via a per-run `confirm` override on runTool. These pin that the
@@ -61,7 +62,13 @@ describe("runTool confirm override", () => {
   it("denies a sensitive tool when the override says no, even if the global says yes", async () => {
     setToolConfirm(() => true);
     const r = await runTool("mark_invoice_paid", { invoice_number: "T-1" }, () => false);
-    expect(r).toEqual({ error: "Cancelled — the user did not approve this action." });
+    // A plain "Not now" gets one friendly line back, not a paragraph about what was refused.
+    expect(r).toMatchObject({ error: "Cancelled — the user did not approve this action.", retry_safe: false, reply: expect.stringContaining("one short, friendly line") });
+  });
+
+  it("hands the change the owner typed back to the agent instead of a refusal", async () => {
+    const r = await runTool("mark_invoice_paid", { invoice_number: "T-1" }, (_name, args) => { markRevision(args, "Use T-2 instead"); return false; });
+    expect(r).toMatchObject({ not_done: true, owner_wants: "Use T-2 instead" });
   });
 
   it("lets a sensitive tool run when the override says yes, even if the global says no", async () => {
@@ -69,7 +76,7 @@ describe("runTool confirm override", () => {
     const r = await runTool("mark_invoice_paid", { invoice_number: "T-1" }, () => true);
     // Not "Cancelled" — the gate let it through; the tool then reports its own
     // outcome (here "no invoice matching", which is fine).
-    expect(r).not.toEqual({ error: "Cancelled — the user did not approve this action." });
+    expect(r).not.toMatchObject({ error: "Cancelled — the user did not approve this action." });
   });
 });
 

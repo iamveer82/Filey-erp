@@ -562,7 +562,7 @@ export default function TemplateDesigner({
                         <span
                           className={cn(
                             "absolute top-0.5 w-4 h-4 rounded-full bg-white transition-transform",
-                            tpl[key] ? "left-4" : "left-0.5"
+                            tpl[key] ? "start-4" : "start-0.5"
                           )}
                         />
                       </button>
@@ -671,7 +671,7 @@ export default function TemplateDesigner({
                           setFileReady(false);
                           if (fileInputRef.current) fileInputRef.current.value = "";
                         }}
-                        className="btn-ghost absolute top-2 right-2 h-10 w-10 p-0"
+                        className="btn-ghost absolute top-2 end-2 h-10 w-10 p-0"
                       >
                         <X size={12} />
                       </button>

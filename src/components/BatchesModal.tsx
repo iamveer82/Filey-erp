@@ -40,16 +40,16 @@ export default function BatchesModal({ product, onClose, onSaved }: { product: P
     {batches.length === 0 ? <p className="mb-4 rounded-xl border border-border p-3 text-sm text-muted-foreground">No batches yet. Receive one below.</p> :
       <div className="mb-4 overflow-x-auto rounded-xl border border-border">
         <table className="w-full min-w-[520px] text-sm">
-          <thead><tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+          <thead><tr className="border-b border-border text-start text-[11px] uppercase tracking-wide text-muted-foreground">
             <th className="px-3 py-2 font-medium">Batch</th><th className="px-3 py-2 font-medium">Expiry</th>
-            <th className="px-3 py-2 text-right font-medium">Left</th><th className="px-3 py-2 text-right font-medium">MRP</th><th className="px-3 py-2" />
+            <th className="px-3 py-2 text-end font-medium">Left</th><th className="px-3 py-2 text-end font-medium">MRP</th><th className="px-3 py-2" />
           </tr></thead>
           <tbody>{batches.map((b) => <tr key={`${b.no}-${b.exp}`} className="border-b border-border last:border-0">
             <td className="px-3 py-2 font-medium text-ink">{b.no}</td>
             <td className="px-3 py-2">{fmtDate(b.exp)} {b.expired ? <Badge tone="danger">Expired</Badge> : b.daysLeft <= 90 ? <Badge tone="warn">{b.daysLeft} days</Badge> : null}</td>
-            <td className="px-3 py-2 text-right tabular-nums">{b.left}</td>
-            <td className="px-3 py-2 text-right tabular-nums">{b.mrp ? money(b.mrp, getDisplayCurrency()) : "—"}</td>
-            <td className="px-3 py-2 text-right">{b.expired && b.left > 0 && <button type="button" className="btn-ghost text-xs text-danger" disabled={busy} onClick={() => { void writeOff(b.no, b.left); }}>Write off</button>}</td>
+            <td className="px-3 py-2 text-end tabular-nums">{b.left}</td>
+            <td className="px-3 py-2 text-end tabular-nums">{b.mrp ? money(b.mrp, getDisplayCurrency()) : "—"}</td>
+            <td className="px-3 py-2 text-end">{b.expired && b.left > 0 && <button type="button" className="btn-ghost text-xs text-danger" disabled={busy} onClick={() => { void writeOff(b.no, b.left); }}>Write off</button>}</td>
           </tr>)}</tbody>
         </table>
       </div>}

@@ -196,8 +196,8 @@ export default function ProductPage() {
         <Step n={1} title="Barcode" hint="Point a USB scanner at this box and scan, use the camera, or generate an in-store code.">
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative min-w-0 flex-1">
-              <ScanBarcode size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input ref={codeRef} autoFocus={isNew} aria-label="Barcode" className={cn("input h-14 pl-12 font-mono text-lg tracking-[0.18em] placeholder:font-sans placeholder:text-base placeholder:tracking-normal", touched && check.barcode && "border-danger")}
+              <ScanBarcode size={20} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input ref={codeRef} autoFocus={isNew} aria-label="Barcode" className={cn("input h-14 ps-12 font-mono text-lg tracking-[0.18em] placeholder:font-sans placeholder:text-base placeholder:tracking-normal", touched && check.barcode && "border-danger")}
                 placeholder="Scan or type the barcode" value={f.barcode} inputMode="numeric" autoComplete="off" spellCheck={false}
                 onChange={(e) => set("barcode", e.target.value.replace(/\s+/g, ""))}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); nameRef.current?.focus(); } }} />
@@ -209,9 +209,9 @@ export default function ProductPage() {
           </div>
           <div className="mt-2 min-h-5 text-xs" aria-live="polite">
             {clash ? <span className="text-danger">Already used by <Link className="font-medium underline" to={`/inventory/${clash.id}`}>{clash.name}</Link>. Open it, or use another code.</span>
-              : kind === "ean13" ? <span className="text-success"><Check size={12} className="mr-1 inline" />EAN-13, check digit correct{f.barcode.startsWith("2") ? " · in-store code" : ""}</span>
-              : kind === "upca" ? <span className="text-success"><Check size={12} className="mr-1 inline" />UPC-A, check digit correct</span>
-              : kind === "bad-check" ? <span className="text-warning"><AlertTriangle size={12} className="mr-1 inline" />The last digit should be {expectedCheckDigit(f.barcode)}. Check the number, or keep it if your supplier printed it this way.</span>
+              : kind === "ean13" ? <span className="text-success"><Check size={12} className="me-1 inline" />EAN-13, check digit correct{f.barcode.startsWith("2") ? " · in-store code" : ""}</span>
+              : kind === "upca" ? <span className="text-success"><Check size={12} className="me-1 inline" />UPC-A, check digit correct</span>
+              : kind === "bad-check" ? <span className="text-warning"><AlertTriangle size={12} className="me-1 inline" />The last digit should be {expectedCheckDigit(f.barcode)}. Check the number, or keep it if your supplier printed it this way.</span>
               : kind === "other" ? <span className="text-muted-foreground">Custom code: scanning works, but only EAN-13 and UPC-A print as labels here.</span>
               : <span className="text-muted-foreground">No barcode yet. Products without one can still be found by name at the counter.</span>}
           </div>

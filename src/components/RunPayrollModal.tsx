@@ -92,7 +92,7 @@ export default function RunPayrollModal({ open, onClose, employees, onDone }: {
 
   const cur = getDisplayCurrency();
   const money = (id: number, key: "basic" | "allowances" | "deductions", value: number, label: string, disabled: boolean) =>
-    <input aria-label={label} type="number" min="0" step="any" className="input h-9 w-28 text-right" disabled={disabled || busy}
+    <input aria-label={label} type="number" min="0" step="any" className="input h-9 w-28 text-end" disabled={disabled || busy}
       value={value || ""} onChange={(ev) => set(id, { [key]: numInput(ev.target.value) })} />;
   const toggleSkip = (id: number, key: StatutoryKey) => {
     const list = new Set(stat.skip[String(id)] ?? []);
@@ -119,34 +119,34 @@ export default function RunPayrollModal({ open, onClose, employees, onDone }: {
       </div>
       <p className="mt-2 text-xs text-muted-foreground">Slabs change from time to time: check them with your state, and change any amount in the table. Leave someone out of a deduction below (for example women earning up to ₹25,000 in Maharashtra pay no PT).</p>
       {active.length > 0 && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{active.map((e) => <span key={e.id} className="text-xs">
-        <span className="font-medium text-ink">{e.name}:</span>{STAT.map(([k, label]) => <label key={k} className="ml-2 inline-flex items-center gap-1">
+        <span className="font-medium text-ink">{e.name}:</span>{STAT.map(([k, label]) => <label key={k} className="ms-2 inline-flex items-center gap-1">
           <input type="checkbox" aria-label={`Deduct ${label} for ${e.name}`} checked={!(stat.skip[String(e.id)] ?? []).includes(k)} onChange={() => toggleSkip(e.id, k)} />{label}</label>)}
       </span>)}</div>}
     </details>}
     {active.length === 0 ? <p className="text-sm text-muted-foreground">No active employees.</p> :
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className={`w-full text-sm ${india ? "min-w-[1080px]" : "min-w-[820px]"}`}>
-          <thead><tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+          <thead><tr className="border-b border-border text-start text-[11px] uppercase tracking-wide text-muted-foreground">
             <th className="px-3 py-2 font-medium">Pay</th><th className="px-3 py-2 font-medium">Employee</th>
-            <th className="px-3 py-2 text-right font-medium">Basic ({cur})</th><th className="px-3 py-2 text-right font-medium">Allowances</th>
-            <th className="px-3 py-2 text-right font-medium">{india ? "Other deductions" : "Deductions"}</th><th className="px-3 py-2 text-right font-medium">Unpaid days</th>
-            {india && STAT.map(([k, label]) => <th key={k} className="px-3 py-2 text-right font-medium">{label}</th>)}
-            <th className="px-3 py-2 text-right font-medium">Net pay</th>
+            <th className="px-3 py-2 text-end font-medium">Basic ({cur})</th><th className="px-3 py-2 text-end font-medium">Allowances</th>
+            <th className="px-3 py-2 text-end font-medium">{india ? "Other deductions" : "Deductions"}</th><th className="px-3 py-2 text-end font-medium">Unpaid days</th>
+            {india && STAT.map(([k, label]) => <th key={k} className="px-3 py-2 text-end font-medium">{label}</th>)}
+            <th className="px-3 py-2 text-end font-medium">Net pay</th>
           </tr></thead>
           <tbody>{lines.map(({ e, row, s, deductions, net, paid }) => <tr key={e.id} className="border-b border-border last:border-0">
             <td className="px-3 py-2"><input type="checkbox" className="h-4 w-4" aria-label={`Pay ${e.name}`} checked={row.include && !paid} disabled={paid || busy}
               onChange={(ev) => set(e.id, { include: ev.target.checked })} /></td>
-            <td className="px-3 py-2"><span className="font-medium text-ink">{e.name}</span>{paid && <span className="ml-2 text-xs text-success">Already recorded</span>}</td>
-            <td className="px-3 py-2 text-right">{money(e.id, "basic", row.basic, `Basic for ${e.name}`, paid)}</td>
-            <td className="px-3 py-2 text-right">{money(e.id, "allowances", row.allowances, `Allowances for ${e.name}`, paid)}</td>
-            <td className="px-3 py-2 text-right">{money(e.id, "deductions", row.deductions, `Deductions for ${e.name}`, paid)}
+            <td className="px-3 py-2"><span className="font-medium text-ink">{e.name}</span>{paid && <span className="ms-2 text-xs text-success">Already recorded</span>}</td>
+            <td className="px-3 py-2 text-end">{money(e.id, "basic", row.basic, `Basic for ${e.name}`, paid)}</td>
+            <td className="px-3 py-2 text-end">{money(e.id, "allowances", row.allowances, `Allowances for ${e.name}`, paid)}</td>
+            <td className="px-3 py-2 text-end">{money(e.id, "deductions", row.deductions, `Deductions for ${e.name}`, paid)}
               {deductions !== row.deductions && <p className="text-[11px] text-muted-foreground">{aed(deductions)} in all</p>}</td>
-            <td className="px-3 py-2 text-right"><input aria-label={`Unpaid days for ${e.name}`} type="number" min="0" max={daysIn(month)} step="0.5"
-              className="input h-9 w-20 text-right" disabled={paid || busy} value={row.unpaidDays || ""} onChange={(ev) => set(e.id, { unpaidDays: numInput(ev.target.value) })} /></td>
-            {india && STAT.map(([k, label]) => <td key={k} className="px-3 py-2 text-right">
-              <input aria-label={`${label} for ${e.name}`} type="number" min="0" step="any" className="input h-9 w-20 text-right" disabled={paid || busy}
+            <td className="px-3 py-2 text-end"><input aria-label={`Unpaid days for ${e.name}`} type="number" min="0" max={daysIn(month)} step="0.5"
+              className="input h-9 w-20 text-end" disabled={paid || busy} value={row.unpaidDays || ""} onChange={(ev) => set(e.id, { unpaidDays: numInput(ev.target.value) })} /></td>
+            {india && STAT.map(([k, label]) => <td key={k} className="px-3 py-2 text-end">
+              <input aria-label={`${label} for ${e.name}`} type="number" min="0" step="any" className="input h-9 w-20 text-end" disabled={paid || busy}
                 value={s[k] || ""} onChange={(ev) => set(e.id, { [k]: numInput(ev.target.value) })} /></td>)}
-            <td className="px-3 py-2 text-right font-semibold tabular-nums text-ink">{aed(net)}</td>
+            <td className="px-3 py-2 text-end font-semibold tabular-nums text-ink">{aed(net)}</td>
           </tr>)}</tbody>
         </table>
       </div>}

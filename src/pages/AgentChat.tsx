@@ -83,8 +83,11 @@ import {
   setToolConfirm,
   endTurn,
   approvalArgs,
+  TOOLS,
+  approvalQuestion,
   type FileOutput,
 } from "../lib/aiTools";
+import { askOnPhone, markRevision } from "../lib/agentApprovals";
 import { fileToImage } from "../lib/docScan";
 import { MenuPopover, MenuItemRow, MenuSep } from "../components/ui-menu";
 import {
@@ -520,11 +523,14 @@ function AgentWorkspace({ scope, active, onStatusChange }: AgentChatProps & { sc
     return new Promise<boolean>((resolve) => {
       if (!scope || scope !== agentStorageScope() || abortRef.current?.signal.aborted) { resolve(false); return; }
       pendingRef.current?.resolve(false);
-      const pc = { id: ++approvalIdRef.current, name, args, resolve };
+      // Also asked on the owner's WhatsApp when it is connected: a vote there settles this card.
+      // Every way the card closes goes through resolve, which withdraws that question.
+      const unask = askOnPhone(approvalQuestion(name, args), ok => { if (pendingRef.current === pc) settleApproval(ok); });
+      const pc: PendingApproval = { id: ++approvalIdRef.current, name, args, resolve: ok => { unask(); resolve(ok); } };
       pendingRef.current = pc;
       setPendingConfirm(pc);
     });
-  }, [scope]);
+  }, [scope, settleApproval]);
   useEffect(() => {
     setToolConfirm(requestConfirm);
     return () => {
@@ -676,6 +682,23 @@ function AgentWorkspace({ scope, active, onStatusChange }: AgentChatProps & { sc
         setErr(e instanceof Error ? e.message : String(e));
         setInput(q);
       }
+      return;
+    }
+    // A card is waiting: the reply answers it. Yes or no settles it; anything else is a
+    // change to it ("add a line at the end") that the agent makes before asking again,
+    // instead of a steer that would sit behind the card. A Filey tool gets the change as
+    // its result; the engine's own commands are refused and get it as guidance.
+    const waiting = pendingRef.current;
+    if (waiting && q && !command && !attached.length) {
+      const yes = /^(yes|yep|yeah|ok|okay|sure|send( it)?|go ahead|approve|do it)[.!\s]*$/i.test(q);
+      const no = /^(no|nope|cancel|not now|don.?t( send)?|stop)[.!\s]*$/i.test(q);
+      const change = !yes && !no;
+      if (change && TOOLS.some(t => t.name === waiting.name)) markRevision(waiting.args, q);
+      else if (change) steerRef.current.push(q);
+      settleApproval(yes);
+      setChat(c => ({ ...c, turns: [...c.turns, { role: "user", text: q }] }));
+      setErr(null);
+      setInput("");
       return;
     }
     if (busy) {
@@ -1065,21 +1088,21 @@ function AgentWorkspace({ scope, active, onStatusChange }: AgentChatProps & { sc
         if (dropped.length && !busy) attach([...files, ...dropped]);
       }}
     >
-      {histOpen && <aside id="filey-chat-history" aria-label="Chat history" className="filey-chat-history sticky top-0 flex shrink-0 flex-col self-start pr-3"
+      {histOpen && <aside id="filey-chat-history" aria-label="Chat history" className="filey-chat-history sticky top-0 flex shrink-0 flex-col self-start pe-3"
         onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); closeHistory(); } }}>
         <div className="flex h-11 shrink-0 items-center justify-between gap-2">
-          <h2 className="pl-2 text-[13px] font-medium">Chats</h2>
+          <h2 className="ps-2 text-[13px] font-medium">Chats</h2>
           <button type="button" onClick={closeHistory} className="btn-ghost w-10 !border-transparent !bg-transparent !px-0 hover:!bg-hover" aria-label="Collapse chat history" title="Collapse chat history"><PanelLeftClose size={17} /></button>
         </div>
         <button type="button" disabled={busy} onClick={() => { startNew(); if ((workspaceRef.current?.clientWidth ?? 0) < 720) closeHistory(); }} className="btn-ghost mt-2 w-full justify-start"><Plus size={16} />New chat</button>
         <label className="relative my-3 block">
-          <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input ref={historySearchRef} type="search" aria-label="Search chats" placeholder="Search chats" value={historySearch} onChange={event => setHistorySearch(event.target.value)} className="input w-full !rounded-full !pl-9" />
+          <Search size={15} aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input ref={historySearchRef} type="search" aria-label="Search chats" placeholder="Search chats" value={historySearch} onChange={event => setHistorySearch(event.target.value)} className="input w-full !rounded-full !ps-9" />
         </label>
         {busy && <p className="px-2 pb-3 text-xs leading-relaxed text-muted-foreground">Finish or stop this reply to switch chats.</p>}
         <nav aria-label="Saved conversations" className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-1">
           {matchingChats.map(c => <div key={c.id} className={cn("group flex items-center gap-0.5 rounded-xl hover:bg-hover", c.id === chat.id && "bg-hover")}>
-            <button type="button" disabled={busy} onClick={() => switchChat(c)} aria-current={c.id === chat.id ? "page" : undefined} className="min-h-11 min-w-0 flex-1 rounded-xl px-3 py-2 text-left text-[13px] disabled:opacity-50" title={c.title || "New chat"}>
+            <button type="button" disabled={busy} onClick={() => switchChat(c)} aria-current={c.id === chat.id ? "page" : undefined} className="min-h-11 min-w-0 flex-1 rounded-xl px-3 py-2 text-start text-[13px] disabled:opacity-50" title={c.title || "New chat"}>
               <span className="block truncate">{c.title || "New chat"}</span>
             </button>
             <button type="button" disabled={busy} onClick={() => setDeleteTarget(c)} aria-label={`Delete chat: ${c.title || "New chat"}`} className="btn-ghost w-10 shrink-0 !border-transparent !bg-transparent !px-0 text-muted-foreground hover:!text-danger"><Trash2 size={14} /></button>
@@ -1303,7 +1326,7 @@ function AgentWorkspace({ scope, active, onStatusChange }: AgentChatProps & { sc
                 data-ph={busy ? "Steer this task…" : auto ? "Describe a task…" : "Ask Filey… (/help)"}
                 rows={1}
                 value={input}
-                placeholder={busy ? "Steer this task…" : auto ? "Describe a task…" : "Ask Filey… (/help)"}
+                placeholder={pendingConfirm ? "Type a change, or yes to go ahead…" : busy ? "Steer this task…" : auto ? "Describe a task…" : "Ask Filey… (/help)"}
                 onChange={(e) => { if (busy) followUpEditedRef.current = true; setInput(e.target.value); }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !(typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches)) {
@@ -1495,7 +1518,7 @@ function AgentWorkspace({ scope, active, onStatusChange }: AgentChatProps & { sc
               </div>
             </div>
             <p id="filey-message-hint" className="filey-composer-hint mt-2 px-1 text-center text-[11px] text-muted-foreground">
-              {busy ? "Filey is working. Type to steer it while it works." : <><span className="filey-keyboard-hint">Enter to send · Shift+Enter for a new line</span>
+              {pendingConfirm ? "Type what to change and Filey redrafts it before asking again." : busy ? "Filey is working. Type to steer it while it works." : <><span className="filey-keyboard-hint">Enter to send · Shift+Enter for a new line</span>
               <span className="filey-touch-hint">Tap the arrow to send</span></>}
             </p>
           </div>
@@ -1507,7 +1530,7 @@ function AgentWorkspace({ scope, active, onStatusChange }: AgentChatProps & { sc
             <label className="block text-sm" htmlFor="filey-chat-name">Chat name</label>
             <input id="filey-chat-name" autoFocus maxLength={120} required className="input mt-2 w-full" value={renameText} disabled={busy} onChange={event => setRenameText(event.target.value)} />
             <div className="mt-5 flex flex-wrap justify-end gap-2">
-              {renameTarget?.customTitle && <button type="button" disabled={busy} className="btn-ghost mr-auto" onClick={() => renameChat(true)}>Use automatic title</button>}
+              {renameTarget?.customTitle && <button type="button" disabled={busy} className="btn-ghost me-auto" onClick={() => renameChat(true)}>Use automatic title</button>}
               <button type="button" className="btn-ghost" onClick={() => setRenameTarget(null)}>Cancel</button>
               <button type="submit" className="btn-primary" disabled={busy || !renameText.trim()}>Save name</button>
             </div>
@@ -1542,7 +1565,7 @@ function AgentWorkspace({ scope, active, onStatusChange }: AgentChatProps & { sc
                 >
                   <div className="min-w-0 flex-1 break-words text-sm text-foreground">
                     {m.tag && (
-                      <span className="mr-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                      <span className="me-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                         {m.tag}
                       </span>
                     )}
@@ -1740,7 +1763,7 @@ function Bubble({ turn, pending, active = true, onPrompt }: { turn: ChatTurn; pe
                     key={i}
                     type="button"
                     title={path}
-                    className="btn-ghost max-w-full flex items-center gap-2 px-3 py-2 text-left"
+                    className="btn-ghost max-w-full flex items-center gap-2 px-3 py-2 text-start"
                     onClick={downloadFile}
                   >
                     <Download size={12} />
@@ -1770,6 +1793,11 @@ function Bubble({ turn, pending, active = true, onPrompt }: { turn: ChatTurn; pe
                 const downloadFile = async () => {
                   setFileError("");
                   try {
+                    if (hasTauri) {
+                      // The desktop webview ignores <a download>: save through the native dialog.
+                      await saveBytes(f.name, new Uint8Array(await (await fetch(url)).arrayBuffer()));
+                      return;
+                    }
                     const link = document.createElement("a");
                     link.href = url;
                     link.download = f.name;
@@ -1813,7 +1841,7 @@ function Bubble({ turn, pending, active = true, onPrompt }: { turn: ChatTurn; pe
                   <button
                     key={i}
                     type="button"
-                    className="btn-ghost max-w-full flex items-center gap-2 px-3 py-2 text-left"
+                    className="btn-ghost max-w-full flex items-center gap-2 px-3 py-2 text-start"
                     onClick={downloadFile}
                   >
                     <Download size={12} />

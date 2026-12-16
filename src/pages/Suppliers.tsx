@@ -297,16 +297,16 @@ export default function Suppliers() {
       <div className="card p-0">
         <div className="px-4 pt-4 pb-3 flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+            <Search className="absolute start-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               aria-label="Search supplier or category"
               placeholder="Search supplier or category…"
-              className="pl-8 pr-3 h-8 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-[13px] w-[300px] outline-none focus:border-muted-foreground"
+              className="ps-8 pe-3 h-8 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground text-[13px] w-[300px] outline-none focus:border-muted-foreground"
             />
           </div>
-          <span className="ml-auto text-[12px] text-muted-foreground">
+          <span className="ms-auto text-[12px] text-muted-foreground">
             {filtered.length} shown
           </span>
         </div>
@@ -372,7 +372,7 @@ export default function Suppliers() {
                   <td className="td">
                     {contactOf(s) || <span className="text-muted-foreground">—</span>}
                   </td>
-                  <td className="td text-right tabular-nums">
+                  <td className="td text-end tabular-nums">
                     {money(balanceBySupplier.get(s.id) ?? 0)}
                   </td>
                   <td className="td w-10">
@@ -529,7 +529,7 @@ function TH({
     <th
       className={cn(
         "th",
-        right && "text-right"
+        right && "text-end"
       )}
     >
       <button

@@ -81,7 +81,7 @@ export default function UpdateNotice() {
           <button
             onClick={dismiss}
             aria-label="Close"
-            className="absolute right-4 top-4 text-brand-400 hover:text-ink"
+            className="absolute end-4 top-4 text-brand-400 hover:text-ink"
           >
             <X size={18} />
           </button>
@@ -105,7 +105,7 @@ export default function UpdateNotice() {
         </div>
 
         {info.notes.trim() && (
-          <div className="mt-5 max-h-64 overflow-auto rounded-xl border border-brand-200 p-4 text-left">
+          <div className="mt-5 max-h-64 overflow-auto rounded-xl border border-brand-200 p-4 text-start">
             <Notes notes={info.notes} />
           </div>
         )}

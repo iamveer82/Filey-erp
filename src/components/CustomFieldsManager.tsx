@@ -266,7 +266,7 @@ export function CustomFieldsManager({
         )}
         <fieldset
           disabled={busy || loading || !loaded}
-          className="mt-4 min-h-0 flex-1 overflow-y-auto space-y-2 pr-1"
+          className="mt-4 min-h-0 flex-1 overflow-y-auto space-y-2 pe-1"
         >
           {defs.length === 0 ? (
             <div className="rounded-xl border border-dashed border-brand-200 p-6 text-center text-sm text-brand-400">

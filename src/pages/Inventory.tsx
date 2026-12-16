@@ -385,7 +385,7 @@ export default function Inventory() {
               <Badge tone="warn">{lowStock.length - outOfStock.length} low</Badge>
             </div>
             <button
-              className="ml-auto text-xs font-medium text-brand-500 hover:text-ink"
+              className="ms-auto text-xs font-medium text-brand-500 hover:text-ink"
               onClick={() => {
                 setCat("all");
                 setQ("");
@@ -499,7 +499,7 @@ export default function Inventory() {
               onChange={setBatchFilter}
             />
           )}
-          <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+          <span className="ms-auto text-xs text-muted-foreground tabular-nums">
             {filtered.length} shown
           </span>
         </div>
@@ -881,7 +881,7 @@ function BatchFilter({
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   return (
-    <div className="flex items-center gap-1.5 ml-2">
+    <div className="flex items-center gap-1.5 ms-2">
       <Hash size={13} className="text-brand-400" />
       <button
         type="button"
@@ -1056,12 +1056,12 @@ function StocktakeModal({
 
       <div className="overflow-auto rounded-xl border border-brand-100 dark:border-white/10">
         <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-brand-50 text-left">
+          <thead className="sticky top-0 bg-brand-50 text-start">
             <tr className="text-[11px] uppercase tracking-wider text-brand-400">
               <th className="px-3 py-2 font-medium">Product</th>
-              <th className="px-3 py-2 font-medium text-right">Book</th>
+              <th className="px-3 py-2 font-medium text-end">Book</th>
               <th className="px-3 py-2 font-medium w-32">Counted</th>
-              <th className="px-3 py-2 font-medium text-right">Diff</th>
+              <th className="px-3 py-2 font-medium text-end">Diff</th>
             </tr>
           </thead>
           <tbody>
@@ -1077,10 +1077,10 @@ function StocktakeModal({
                   <td className="px-3 py-1.5">
                     <span className="font-medium text-ink">{p.name}</span>
                     {p.sku && (
-                      <span className="ml-2 text-xs text-brand-400">{p.sku}</span>
+                      <span className="ms-2 text-xs text-brand-400">{p.sku}</span>
                     )}
                   </td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{p.quantity}</td>
+                  <td className="px-3 py-1.5 text-end tabular-nums">{p.quantity}</td>
                   <td className="px-3 py-1.5">
                     <input
                       type="number"
@@ -1101,7 +1101,7 @@ function StocktakeModal({
                   </td>
                   <td
                     className={cn(
-                      "px-3 py-1.5 text-right tabular-nums",
+                      "px-3 py-1.5 text-end tabular-nums",
                       diff === null || diff === 0
                         ? "text-brand-400"
                         : diff < 0
@@ -1290,7 +1290,7 @@ function IssueStockModal({
           <p className="text-lg font-semibold text-brand-600">{issuedSoFar}</p>
         </div>
         {!qtyErr && qty > 0 && (
-          <div className="ml-auto text-right">
+          <div className="ms-auto text-end">
             <p className="text-[11px] font-medium uppercase tracking-wider text-brand-400">After this</p>
             <p className="text-lg font-semibold text-ink">{after} left</p>
           </div>

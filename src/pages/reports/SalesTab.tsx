@@ -68,8 +68,8 @@ export default function SalesTab({ data }: { data: ReportsData }) {
             key={k.label}
             className={cn(
               "p-5 border-b lg:border-b-0 border-border",
-              i < 3 && "lg:border-r",
-              i % 2 === 0 && "sm:border-r lg:border-r"
+              i < 3 && "lg:border-e",
+              i % 2 === 0 && "sm:border-e lg:border-e"
             )}
           >
             <div className="text-[13px] text-muted-foreground">{k.label}</div>
@@ -146,7 +146,7 @@ export default function SalesTab({ data }: { data: ReportsData }) {
 
       {/* Invoice status pie + legend */}
       <div className="grid grid-cols-1 lg:grid-cols-3 border border-border rounded-xl overflow-hidden bg-card">
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border lg:col-span-2">
+        <div className="p-5 border-b lg:border-b-0 lg:border-e border-border lg:col-span-2">
           <div className="text-[14px] font-semibold text-foreground">
             Invoice status
           </div>

@@ -123,7 +123,7 @@ export default function AiFundingControl({
         <p className="px-2 pb-2 text-sm font-semibold">How to use Filey AI</p>
         <button
           type="button"
-          className="flex w-full items-center gap-3 rounded-[8px] p-3 text-left hover:bg-hover"
+          className="flex w-full items-center gap-3 rounded-[8px] p-3 text-start hover:bg-hover"
           onClick={() => choose("byok")}
         >
           <KeyRound size={18} />
@@ -173,7 +173,7 @@ export default function AiFundingControl({
           disabled={!paidAvailable}
           aria-pressed={choice.funding === "credits"}
           onClick={() => choose("credits", FILEY_AI_MODEL)}
-          className="flex min-h-11 w-full items-center gap-3 rounded-[8px] p-3 text-left hover:bg-hover disabled:opacity-50"
+          className="flex min-h-11 w-full items-center gap-3 rounded-[8px] p-3 text-start hover:bg-hover disabled:opacity-50"
         >
           <CoinMark />
           <span className="min-w-0 flex-1">

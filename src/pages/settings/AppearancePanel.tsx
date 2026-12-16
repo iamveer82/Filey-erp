@@ -93,7 +93,7 @@ export default function AppearancePanel() {
                   // Selection is instantly visible (ring + check) — no toast needed.
                 }}
                 className={cn(
-                  "min-h-10 px-3 rounded-full border text-left transition-colors cursor-pointer",
+                  "min-h-10 px-3 rounded-full border text-start transition-colors cursor-pointer",
                   accent === key
                     ? "border-foreground bg-hover"
                     : "border-border hover:bg-hover"
@@ -290,7 +290,7 @@ function ModeCard({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "min-w-0 text-left rounded-xl border p-3 transition-colors cursor-pointer",
+        "min-w-0 text-start rounded-xl border p-3 transition-colors cursor-pointer",
         active
           ? "border-foreground bg-hover/50"
           : "border-border hover:border-muted-foreground"

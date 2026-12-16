@@ -16,7 +16,9 @@ export interface ExpenseDetails {
   payment_method: string;
   payment_account_id: number | null;
   notes: string;
-  receipt?: { id: string; name: string; mime: string; size: number };
+  /** Department, project or branch the money was spent for; budgets can follow it. */
+  cost_center?: string;
+  receipt?:{ id: string; name: string; mime: string; size: number };
 }
 export const expenseTotals = (details: Pick<ExpenseDetails, "items" | "discount" | "tax_rate">) =>
   invoiceTotals(details.items, details.discount, details.tax_rate);
@@ -30,6 +32,8 @@ export function validateExpense(category: string, amount: number, date: string, 
   if (details.version !== 1 || !/^[a-f\d-]{36}$/i.test(details.submission_id)) throw new Error("Reopen this expense form before saving.");
   if (!details.vendor.trim() || details.vendor.length > 200 || details.reference.length > 200 || details.notes.length > 5000)
     throw new Error("Enter a vendor name; keep references under 200 and notes under 5,000 characters.");
+  if (details.cost_center !== undefined && (typeof details.cost_center !== "string" || details.cost_center.length > 100))
+    throw new Error("Keep the cost center under 100 characters.");
   if (!/^[A-Z]{3}$/.test(details.currency) || !Number.isFinite(details.fx_rate) || details.fx_rate <= 0 || details.fx_rate > 1e6 || (details.currency === "AED" && details.fx_rate !== 1))
     throw new Error("Enter the exchange rate in AED for one unit of this currency.");
   if (!EXPENSE_METHODS.includes(details.payment_method)) throw new Error("Choose a payment method.");

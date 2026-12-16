@@ -1,7 +1,6 @@
 import { fmtDate, money } from "../lib/format";
 import { amountInWords } from "../lib/words";
 import { docTotals, docLineAmount, docTaxBreakdown } from "../lib/docItems";
-import { showFreePlanBranding } from "../lib/license";
 import { applyRoundOff, type CalcMode } from "../lib/money";
 import { DRAGGABLE_SECTIONS, type CustomTemplate } from "./TemplateDesigner";
 import { useCustomTemplates } from "../lib/customTemplates";
@@ -256,33 +255,33 @@ export default function DocView({
           style={styled ? undefined : { background: headerBg, color: headerBg ? printTextOn(headerBg) : a }}
           className={bordered ? "" : "border-b-2"}
         >
-          <th data-column="idx" className="text-right py-2 px-2 font-semibold w-8">SL</th>
-          <th data-column="desc" className="text-left py-2 px-2 font-semibold">Description</th>
-          <th data-column="qty" className="text-right py-2 px-2 font-semibold w-14">Qty</th>
-          <th data-column="unit" className="text-right py-2 px-2 font-semibold w-14">Unit</th>
+          <th data-column="idx" className="text-end py-2 px-2 font-semibold w-8">SL</th>
+          <th data-column="desc" className="text-start py-2 px-2 font-semibold">Description</th>
+          <th data-column="qty" className="text-end py-2 px-2 font-semibold w-14">Qty</th>
+          <th data-column="unit" className="text-end py-2 px-2 font-semibold w-14">Unit</th>
           {(form.customColumns || []).map((col) => (
-            <th key={col.key} className="text-right py-2 px-2 font-semibold text-[10px]">
+            <th key={col.key} className="text-end py-2 px-2 font-semibold text-[10px]">
               {col.label}
             </th>
           ))}
-          <th className="text-right py-2 px-2 font-semibold w-24">Unit Price</th>
-          <th className="text-right py-2 px-2 font-semibold w-28">Amount</th>
+          <th className="text-end py-2 px-2 font-semibold w-24">Unit Price</th>
+          <th className="text-end py-2 px-2 font-semibold w-28">Amount</th>
         </tr>
       </thead>
       <tbody>
         {itemsToRender.map((it, i) => (
           <tr key={i} className="border-b border-neutral-200" style={bordered ? { borderColor: "#000" } : undefined}>
-            <td className="py-2 px-2 text-right text-neutral-500 tabular-nums">{itemStartIndex + i + 1}</td>
+            <td className="py-2 px-2 text-end text-neutral-500 tabular-nums">{itemStartIndex + i + 1}</td>
             <td dir="auto" className="py-2 px-2">{it.description || "—"}<InvoiceLineDetails form={form} item={it} hideTax={customTemplate?.showTax === false} /></td>
-            <td className="py-2 px-2 text-right">{it.qty}</td>
-            <td className="py-2 px-2 text-right text-neutral-500">{it.unit || "—"}</td>
+            <td className="py-2 px-2 text-end">{it.qty}</td>
+            <td className="py-2 px-2 text-end text-neutral-500">{it.unit || "—"}</td>
             {(form.customColumns || []).map((col) => (
-              <td key={col.key} className="py-2 px-2 text-right text-[10px] text-neutral-500">
+              <td key={col.key} className="py-2 px-2 text-end text-[10px] text-neutral-500">
                 {it.custom?.[col.key] || "—"}
               </td>
             ))}
-            <td className="py-2 px-2 text-right">{m(it.unit_price)}</td>
-            <td className="py-2 px-2 text-right">{m(docLineAmount(it, form.unit_price_formula))}</td>
+            <td className="py-2 px-2 text-end">{m(it.unit_price)}</td>
+            <td className="py-2 px-2 text-end">{m(docLineAmount(it, form.unit_price_formula))}</td>
           </tr>
         ))}
       </tbody>
@@ -291,7 +290,7 @@ export default function DocView({
 
   const Totals = ({ compact = false }: { compact?: boolean } = {}) =>
     showTotals ? (
-      <div className={compact ? "ml-auto w-full text-[10px]" : "ml-auto w-72 max-w-full mt-4 text-sm"}>
+      <div className={compact ? "ms-auto w-full text-[10px]" : "ms-auto w-72 max-w-full mt-4 text-sm"}>
         <Row k="Subtotal" v={m(t.subtotal)} />
         {(t.discount || 0) > 0 && <Row k="Discount" v={`- ${m(t.discount)}`} />}
         {placeOfSupply && <Row k="Place of supply" v={placeOfSupply} />}
@@ -319,13 +318,12 @@ export default function DocView({
             </div>
           </>
         )}
-        <p className="mt-2 text-[10px] leading-snug text-neutral-500 text-right">
+        <p className="mt-2 text-[10px] leading-snug text-neutral-500 text-end">
           {amountInWords(t.total, form.currency || "AED")}
         </p>
       </div>
     ) : null;
 
-  const freeWatermark = showFreePlanBranding();
 
   const additionalOmit: ("supplyDate" | "purchaseOrder" | "paymentAccount")[] = [];
   if (bank && (paymentAccount || paymentAccountName)) additionalOmit.push("paymentAccount");
@@ -337,13 +335,10 @@ export default function DocView({
       <InvoiceAdditionalDetails form={form} omit={additionalOmit} hideTax={customTemplate?.showTax === false} />
       <InvoiceTransactionSummary form={form} />
       {endorsement && <p className="mt-3 text-[10px] font-semibold uppercase tracking-wide text-neutral-600">{endorsement}</p>}
-      {(form.notes || form.terms || freeWatermark) && (
+      {(form.notes || form.terms) && (
         <div className="mt-4 pt-2 border-t border-neutral-200 text-xs text-neutral-500 space-y-1">
           {form.notes && <p dir="auto" className="whitespace-pre-line">{form.notes}</p>}
           {form.terms && <p dir="auto" className="whitespace-pre-line text-neutral-400">{form.terms}</p>}
-          {freeWatermark && (
-            <p className="text-[9px] text-neutral-400">Made with Filey — the free plan</p>
-          )}
         </div>
       )}
       {bank && <BankDetailsBlock bank={bank} countryCode={form.tax_country_code} />}
@@ -502,11 +497,8 @@ export default function DocView({
           {form.terms && <p dir="auto" className="text-[9px] text-neutral-400 mt-0.5">{form.terms}</p>}
           {bank && <BankDetailsBlock bank={bank} countryCode={form.tax_country_code} />}
           {bank && upiQr}
-          {freeWatermark && (
-            <p className="text-[8px] text-neutral-400 mt-0.5">Made with Filey — the free plan</p>
-          )}
         </Section>}
-        <div className="absolute bottom-2 right-2 z-20">
+        <div className="absolute bottom-2 end-2 z-20">
           <span className="text-[8px] text-neutral-400 bg-white/60 px-1.5 py-0.5 rounded-full">{customTemplate.name}</span>
         </div>
       </div>
@@ -525,7 +517,7 @@ export default function DocView({
             <PartyDetails party="seller" />
             </>}
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-3xl font-extrabold tracking-tight" style={{ color: a }}>{docTitle}</p>
             <p className="text-sm font-medium mt-1">{form.number}</p>
           </div>
@@ -536,7 +528,7 @@ export default function DocView({
             <p dir="auto" className="font-semibold mt-1">{form.customer_name}</p>
             <PartyDetails party="buyer" />
           </div>}
-          <div className="text-right text-xs text-neutral-500">
+          <div className="text-end text-xs text-neutral-500">
             <p>{issuedLabel}: {fmtDate(form.issue_date)}</p>
             <p>{dueLabel}: {fmtDate(form.due_date)}</p>
           </div>
@@ -600,7 +592,7 @@ export default function DocView({
               <PartyDetails party="seller" />
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-2xl font-bold tracking-wide" style={{ color: a }}>{docTitle.toUpperCase()}</p>
             <p className="text-sm font-medium mt-1">{form.number}</p>
           </div>
@@ -611,7 +603,7 @@ export default function DocView({
             <p dir="auto" className="font-semibold">{form.customer_name}</p>
             <PartyDetails party="buyer" />
           </div>
-          <div className="bg-neutral-50 p-4 rounded text-right">
+          <div className="bg-neutral-50 p-4 rounded text-end">
             <p className="text-xs text-neutral-500">{issuedLabel} {fmtDate(form.issue_date)}</p>
             <p className="text-xs text-neutral-500">{dueLabel} {fmtDate(form.due_date)}</p>
           </div>
@@ -638,7 +630,7 @@ export default function DocView({
             <p dir="auto" className="font-semibold mt-1">{form.seller_name}</p>
             <PartyDetails party="seller" />
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[11px] uppercase tracking-widest text-neutral-400">Billed To</p>
             <p dir="auto" className="font-semibold mt-1">{form.customer_name}</p>
             <PartyDetails party="buyer" />
@@ -667,7 +659,7 @@ export default function DocView({
               <p dir="auto" className="text-lg font-bold">{form.seller_name}</p>
               <PartyDetails party="seller" />
             </div>
-            <div className="text-right text-sm">
+            <div className="text-end text-sm">
               <p className="font-medium">{form.number}</p>
               <p className="opacity-80">{dueLabel} {fmtDate(form.due_date)}</p>
             </div>
@@ -695,7 +687,7 @@ export default function DocView({
             <PartyDetails party="seller" />
           </div>
           <div
-            className="px-4 py-3 rounded-lg text-right"
+            className="px-4 py-3 rounded-lg text-end"
             style={{ background: `${a}15`, border: `1px solid ${a}` }}
           >
             <p className="text-lg font-bold" style={{ color: a }}>{docTitle.toLowerCase()}</p>
@@ -719,7 +711,7 @@ export default function DocView({
     return (
       <div className="text-neutral-900 relative overflow-hidden">
         <div
-          className="absolute -top-16 -right-16 w-48 h-48 rounded-full opacity-20"
+          className="absolute -top-16 -end-16 w-48 h-48 rounded-full opacity-20"
           style={{ background: a }}
         />
         <div className="relative flex justify-between items-center">
@@ -742,7 +734,7 @@ export default function DocView({
               <p dir="auto" className="font-semibold mt-1">{form.customer_name}</p>
               <PartyDetails party="buyer" />
             </div>
-            <div className="text-right text-xs text-neutral-500">
+            <div className="text-end text-xs text-neutral-500">
               <p className="font-medium">{form.number}</p>
               <p>{issuedLabel} {fmtDate(form.issue_date)}</p>
               <p>{dueLabel} {fmtDate(form.due_date)}</p>
@@ -777,7 +769,7 @@ export default function DocView({
         </div>
         <PartyDetails party="buyer" />
         <div className="border-t-2 border-dashed border-neutral-300 my-4" />
-        <div className="text-left">
+        <div className="text-start">
           <Items />
         </div>
         <div className="border-t-2 border-dashed border-neutral-300 my-4" />
@@ -830,7 +822,7 @@ export default function DocView({
               <PartyDetails party="seller" />
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-4xl font-black tracking-tighter" style={{ color: "#D4A017" }}>{docTitle}</p>
             <p className="text-sm font-medium text-neutral-600 mt-1">{form.number}</p>
             <div className="mt-3 pt-3" style={{ borderTop: "1px solid #E8D5A3" }}>
@@ -907,7 +899,7 @@ export default function DocView({
             <p dir="auto" className="font-bold text-lg mt-2">{form.seller_name}</p>
             <PartyDetails party="seller" />
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <div className="inline-block px-6 py-3 rounded-sm" style={{ background: "#1a1a1a" }}>
               <p className="text-white text-2xl font-bold tracking-widest">{docTitle}</p>
             </div>
@@ -978,7 +970,7 @@ export default function DocView({
               <p dir="auto" className="font-bold text-lg leading-tight">{form.seller_name}</p>
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-2xl font-bold tracking-wide" style={{ color: a }}>
               TAX INVOICE
             </p>
@@ -1035,35 +1027,35 @@ export default function DocView({
         <table className="w-full text-[12px] border-collapse mt-3">
           <thead>
             <tr style={{ background: a, color: accentText }}>
-              <th className="text-right py-2 px-2 font-semibold w-8">#</th>
-              <th className="text-left py-2 px-2 font-semibold">Description</th>
-              <th className="text-right py-2 px-2 font-semibold w-12">Qty</th>
-              <th className="text-right py-2 px-2 font-semibold w-12">Unit</th>
+              <th className="text-end py-2 px-2 font-semibold w-8">#</th>
+              <th className="text-start py-2 px-2 font-semibold">Description</th>
+              <th className="text-end py-2 px-2 font-semibold w-12">Qty</th>
+              <th className="text-end py-2 px-2 font-semibold w-12">Unit</th>
               {(form.customColumns || []).map((col) => (
-                <th key={col.key} className="text-right py-2 px-2 font-semibold text-[10px]">{col.label}</th>
+                <th key={col.key} className="text-end py-2 px-2 font-semibold text-[10px]">{col.label}</th>
               ))}
-              <th className="text-right py-2 px-2 font-semibold w-24">Unit Price</th>
+              <th className="text-end py-2 px-2 font-semibold w-24">Unit Price</th>
               <th className="text-center py-2 px-2 font-semibold w-12">Tax</th>
-              <th className="text-right py-2 px-2 font-semibold w-28">Amount</th>
+              <th className="text-end py-2 px-2 font-semibold w-28">Amount</th>
             </tr>
           </thead>
           <tbody>
             {itemsToRender.map((it, i) => (
               <tr key={i} className="border-b border-neutral-200">
-                <td className="py-1.5 px-2 text-right text-neutral-500 tabular-nums">
+                <td className="py-1.5 px-2 text-end text-neutral-500 tabular-nums">
                   {itemStartIndex + i + 1}
                 </td>
                 <td dir="auto" className="py-1.5 px-2">{it.description || "—"}<InvoiceLineDetails form={form} item={it} /></td>
-                <td className="py-1.5 px-2 text-right">{it.qty}</td>
-                <td className="py-1.5 px-2 text-right text-neutral-500">{it.unit || "—"}</td>
+                <td className="py-1.5 px-2 text-end">{it.qty}</td>
+                <td className="py-1.5 px-2 text-end text-neutral-500">{it.unit || "—"}</td>
                 {(form.customColumns || []).map((col) => (
-                  <td key={col.key} className="py-1.5 px-2 text-right text-[10px] text-neutral-500">{it.custom?.[col.key] || "—"}</td>
+                  <td key={col.key} className="py-1.5 px-2 text-end text-[10px] text-neutral-500">{it.custom?.[col.key] || "—"}</td>
                 ))}
-                <td className="py-1.5 px-2 text-right">{m(it.unit_price)}</td>
+                <td className="py-1.5 px-2 text-end">{m(it.unit_price)}</td>
                 <td className="py-1.5 px-2 text-center text-neutral-500">
                   {it.tax_category || "S"}
                 </td>
-                <td className="py-1.5 px-2 text-right">
+                <td className="py-1.5 px-2 text-end">
                   {m(docLineAmount(it, form.unit_price_formula))}
                 </td>
               </tr>
@@ -1080,21 +1072,21 @@ export default function DocView({
               <table className="border-collapse">
                 <thead>
                   <tr className="text-neutral-400">
-                    <th className="text-left pr-4 font-medium">Category</th>
-                    <th className="text-right pr-4 font-medium">Taxable</th>
-                    <th className="text-right pr-4 font-medium">Rate</th>
-                    <th className="text-right font-medium">{taxLbl}</th>
+                    <th className="text-start pe-4 font-medium">Category</th>
+                    <th className="text-end pe-4 font-medium">Taxable</th>
+                    <th className="text-end pe-4 font-medium">Rate</th>
+                    <th className="text-end font-medium">{taxLbl}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {breakdown.map((b) => (
                     <tr key={b.cat}>
-                      <td className="pr-4">
+                      <td className="pe-4">
                         {b.cat} · {codeLabel(TAX_CATEGORY_CODES, b.cat)}
                       </td>
-                      <td className="text-right pr-4 tabular-nums">{m(b.taxable)}</td>
-                      <td className="text-right pr-4 tabular-nums">{b.rate}%</td>
-                      <td className="text-right tabular-nums">{m(b.tax)}</td>
+                      <td className="text-end pe-4 tabular-nums">{m(b.taxable)}</td>
+                      <td className="text-end pe-4 tabular-nums">{b.rate}%</td>
+                      <td className="text-end tabular-nums">{m(b.tax)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1139,7 +1131,7 @@ export default function DocView({
                 <span>Total ({form.currency || "AED"})</span>
                 <span>{m(grandTotal)}</span>
               </div>
-              <p className="mt-1 text-[10px] leading-snug text-neutral-500 text-right">
+              <p className="mt-1 text-[10px] leading-snug text-neutral-500 text-end">
                 {amountInWords(grandTotal, form.currency || "AED")}
               </p>
               {ccy !== "AED" && !!form.fx_rate && form.fx_rate > 0 && (
@@ -1213,7 +1205,7 @@ export default function DocView({
               <PartyDetails party="buyer" />
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <div className="p-4 rounded" style={{ background: "#2C3E50", color: "#fff" }}>
               <p className="text-xs uppercase tracking-widest opacity-70">Document</p>
               <p className="text-2xl font-black tracking-tighter mt-1">{docTitle}</p>
@@ -1258,7 +1250,7 @@ export default function DocView({
                 <PartyDetails party="seller" />
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <p
                 className="text-sm uppercase tracking-[0.5em] opacity-50"
                 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
@@ -1325,11 +1317,11 @@ export default function DocView({
             <Logo size={52} />
             <p dir="auto" className="font-extrabold text-xl mt-3" style={{ color: "#4C51BF" }}>
               {form.seller_name}
-              <span className="text-neutral-400 font-normal text-sm ml-2">{docTitle}</span>
+              <span className="text-neutral-400 font-normal text-sm ms-2">{docTitle}</span>
             </p>
             <PartyDetails party="seller" />
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full" style={{ background: "#EBF4FF" }}>
               <div className="w-2 h-2 rounded-full" style={{ background: "#667EEA" }} />
               <span className="text-xs font-bold tracking-wider" style={{ color: "#4C51BF" }}>#{form.number}</span>
@@ -1387,7 +1379,7 @@ export default function DocView({
               <PartyDetails party="seller" />
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[18px] font-semibold tracking-widest uppercase">{docTitle}</p>
             <p className="text-neutral-600 mt-1 text-sm">{form.number}</p>
           </div>
@@ -1398,7 +1390,7 @@ export default function DocView({
             <p dir="auto" className="font-medium mt-1">{form.customer_name}</p>
             <PartyDetails party="buyer" />
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-neutral-500 text-[10px] uppercase tracking-wider">{issuedLabel}</p>
             <p>{fmtDate(form.issue_date)}</p>
             {form.due_date && (
@@ -1426,7 +1418,7 @@ export default function DocView({
               <PartyDetails party="seller" />
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[16px] font-bold tracking-wider uppercase">{docTitle}</p>
             <p className="text-neutral-700 mt-1 text-sm">{form.number}</p>
           </div>
@@ -1438,7 +1430,7 @@ export default function DocView({
             <p dir="auto" className="font-semibold">{form.customer_name}</p>
             <PartyDetails party="buyer" />
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-neutral-500 text-[10px] uppercase tracking-wider">{issuedLabel}</p>
             <p>{fmtDate(form.issue_date)}</p>
             {form.due_date && (
@@ -1475,7 +1467,7 @@ export default function DocView({
             <p dir="auto" className="font-semibold">{form.customer_name}</p>
             <PartyDetails party="buyer" />
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="italic text-neutral-600">{issuedLabel}</p>
             <p>{fmtDate(form.issue_date)}</p>
             {form.due_date && (
@@ -1507,7 +1499,7 @@ export default function DocView({
             </p>
             <p className="text-[24px] font-bold tracking-tight">{form.number}</p>
           </div>
-          <div className="text-right flex items-start gap-3">
+          <div className="text-end flex items-start gap-3">
             <Logo size={48} />
             <div>
               <p dir="auto" className="text-[14px] font-semibold">{form.seller_name}</p>
@@ -1556,7 +1548,7 @@ export default function DocView({
               <PartyDetails party="seller" />
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[14px] font-semibold tracking-wider uppercase">{docTitle}</p>
             <p className="text-neutral-300 text-sm">{form.number}</p>
           </div>
@@ -1567,7 +1559,7 @@ export default function DocView({
             <p dir="auto" className="font-semibold text-[14px] mt-0.5">{form.customer_name}</p>
             <PartyDetails party="buyer" />
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[10px] uppercase text-neutral-500 tracking-wider font-semibold">{issuedLabel}</p>
             <p className="font-medium">{fmtDate(form.issue_date)}</p>
             {form.due_date && (
@@ -1604,7 +1596,7 @@ export default function DocView({
               <PartyDetails party="seller" />
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[17px] tracking-[0.35em] uppercase" style={{ color: amber }}>{docTitle}</p>
             <p className="text-neutral-700 italic mt-0.5 text-sm">No. {form.number}</p>
           </div>
@@ -1615,7 +1607,7 @@ export default function DocView({
             <p dir="auto" className="font-semibold text-[14px]">{form.customer_name}</p>
             <PartyDetails party="buyer" />
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="italic" style={{ color: amber }}>{issuedLabel}</p>
             <p>{fmtDate(form.issue_date)}</p>
             {form.due_date && (
@@ -1648,7 +1640,7 @@ export default function DocView({
             <p className="text-[10px] uppercase tracking-widest text-blue-600 font-semibold">{docTitle}</p>
             <p className="text-[22px] font-bold tracking-tight">{form.number}</p>
           </div>
-          <div className="text-right flex items-center gap-3">
+          <div className="text-end flex items-center gap-3">
             {logoSrc && <img src={logoSrc} alt="logo" className="h-12 object-contain" />}
             <div>
               <p dir="auto" className="text-[13px] font-semibold">{form.seller_name || "Your Company"}</p>
@@ -1659,7 +1651,7 @@ export default function DocView({
         </div>
 
         <div className="px-8 grid grid-cols-3 gap-3">
-          <div className="bg-neutral-50 rounded-lg p-3 border-l-2 border-blue-500">
+          <div className="bg-neutral-50 rounded-lg p-3 border-s-2 border-blue-500">
             <p className="text-[9px] uppercase text-neutral-500 tracking-wider">{partyLabel}</p>
             <p dir="auto" className="font-semibold mt-0.5">{form.customer_name || "Payer"}</p>
             <p dir="auto" className="text-neutral-600 text-[10px] whitespace-pre-line">{form.customer_address || ""}</p>
@@ -1694,9 +1686,6 @@ export default function DocView({
         <div className="mt-6 bg-neutral-50 px-8 py-4 text-neutral-600 text-[10px]">
           {form.notes_raw || form.notes || "Thank you for your payment."}{" "}
           {form.terms || "This receipt confirms the transaction shown above."}
-          {freeWatermark && (
-            <p className="text-[9px] text-neutral-400 mt-1">Made with Filey — the free plan</p>
-          )}
         </div>
       </div>
     );
@@ -1715,7 +1704,7 @@ export default function DocView({
               {form.seller_trn && <p className="text-neutral-600">{trnLbl}: {form.seller_trn}</p>}
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[15px] font-semibold tracking-widest uppercase">{docTitle}</p>
             <p className="text-neutral-600 mt-1">{form.number}</p>
           </div>
@@ -1728,7 +1717,7 @@ export default function DocView({
             <p dir="auto" className="text-neutral-600 whitespace-pre-line">{form.customer_address || ""}</p>
             {form.customer_trn && <p className="text-neutral-600">{trnLbl}: {form.customer_trn}</p>}
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-neutral-500 text-[10px] uppercase tracking-wider">Date</p>
             <p>{fmtDate(form.issue_date)}</p>
             <p className="text-neutral-500 text-[10px] uppercase tracking-wider mt-2">Method · Reference</p>
@@ -1751,9 +1740,6 @@ export default function DocView({
           {form.notes_raw || form.notes || "Thank you."}
         </p>
         {form.terms && <p dir="auto" className="mt-1 text-[9px] text-neutral-400 text-center">{form.terms}</p>}
-        {freeWatermark && (
-          <p className="mt-1 text-[9px] text-neutral-400 text-center">Made with Filey — the free plan</p>
-        )}
       </div>
     );
   }
@@ -1798,7 +1784,7 @@ export default function DocView({
               </>
             )}
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="italic text-neutral-600 text-[10.5px]">The sum of</p>
             <p className="text-[22px] font-bold tracking-tight">{m(t.total)}</p>
             {form.amount_words && (
@@ -1811,9 +1797,6 @@ export default function DocView({
           {form.notes_raw || form.notes || "— Thank you for your patronage —"}
         </p>
         {form.terms && <p dir="auto" className="text-center text-[9px] text-neutral-400 mt-1">{form.terms}</p>}
-        {freeWatermark && (
-          <p className="text-center text-[9px] text-neutral-400 mt-1">Made with Filey — the free plan</p>
-        )}
       </div>
     );
   }
@@ -1830,7 +1813,7 @@ export default function DocView({
               <p dir="auto" className="text-neutral-300 text-[10px] whitespace-pre-line">{form.seller_address || ""}</p>
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[13px] font-semibold tracking-wider uppercase">{docTitle}</p>
             <p className="text-neutral-300 text-[10.5px]">{form.number}</p>
           </div>
@@ -1843,7 +1826,7 @@ export default function DocView({
             <p dir="auto" className="text-neutral-700 whitespace-pre-line">{form.customer_address || ""}</p>
             {form.customer_trn && <p className="text-neutral-700">{trnLbl}: {form.customer_trn}</p>}
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[9.5px] uppercase text-neutral-500 tracking-wider font-semibold">Payment Date</p>
             <p className="font-medium">{fmtDate(form.issue_date)}</p>
             <p className="text-[9.5px] uppercase text-neutral-500 tracking-wider font-semibold mt-2">Method</p>
@@ -1858,12 +1841,12 @@ export default function DocView({
         </div>
 
         <div className="px-8">
-          <table className="w-full text-left border-y-2 border-neutral-900">
+          <table className="w-full text-start border-y-2 border-neutral-900">
             <thead>
               <tr>
                 <th className="py-2.5 font-semibold">Description</th>
                 <th className="py-2.5 font-semibold">Reference</th>
-                <th className="py-2.5 text-right font-semibold w-32">Amount</th>
+                <th className="py-2.5 text-end font-semibold w-32">Amount</th>
               </tr>
             </thead>
             <tbody>
@@ -1871,7 +1854,7 @@ export default function DocView({
                 <tr key={i}>
                   <td dir="auto" className="py-3">{it.description || "Payment received"}</td>
                   <td className="py-3">{i === 0 ? form.ref_number || "—" : ""}</td>
-                  <td className="py-3 text-right font-medium">{m(docLineAmount(it, form.unit_price_formula))}</td>
+                  <td className="py-3 text-end font-medium">{m(docLineAmount(it, form.unit_price_formula))}</td>
                 </tr>
               ))}
             </tbody>
@@ -1887,7 +1870,7 @@ export default function DocView({
           </div>
         </div>
         {form.amount_words && (
-          <p className="px-8 mt-2 text-right text-[10px] italic text-neutral-500">
+          <p className="px-8 mt-2 text-end text-[10px] italic text-neutral-500">
             Amount in words: {form.amount_words}
           </p>
         )}
@@ -1897,7 +1880,6 @@ export default function DocView({
           <p dir="auto" className="mt-0.5">
             {form.terms || "This receipt acknowledges the payment stated above. Kindly retain for your records."}
           </p>
-          {freeWatermark && <p className="text-[9px] text-neutral-500 mt-1">Made with Filey — the free plan</p>}
         </div>
       </div>
     );
@@ -1965,9 +1947,6 @@ export default function DocView({
           <p dir="auto" className="text-center text-[9.5px] text-neutral-500 mt-1">
             {form.terms || "Please retain this receipt"}
           </p>
-          {freeWatermark && (
-            <p className="text-center text-[9px] text-neutral-400 mt-1">Made with Filey — the free plan</p>
-          )}
 
           <div className="mt-4 flex justify-center">
             <div
@@ -1998,7 +1977,7 @@ export default function DocView({
               {form.seller_trn && <p className="text-neutral-700 text-[10.5px]">{trnLbl}: {form.seller_trn}</p>}
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-[16px] tracking-[0.35em] uppercase text-amber-800">{docTitle}</p>
             <p className="text-neutral-700 italic mt-0.5">No. {form.number}</p>
           </div>
@@ -2011,7 +1990,7 @@ export default function DocView({
             <p dir="auto" className="text-neutral-700 whitespace-pre-line">{form.customer_address || ""}</p>
             {form.customer_trn && <p className="text-neutral-700">{trnLbl}: {form.customer_trn}</p>}
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="italic text-amber-800">Date of receipt</p>
             <p>{fmtDate(form.issue_date)}</p>
             <p className="italic text-amber-800 mt-1">Method</p>
@@ -2034,9 +2013,6 @@ export default function DocView({
           {form.notes_raw || form.notes || "With gratitude for your continued partnership"}
         </p>
         {form.terms && <p dir="auto" className="text-center text-[9px] text-neutral-500 mt-1">{form.terms}</p>}
-        {freeWatermark && (
-          <p className="text-center text-[9px] text-neutral-500 mt-1">Made with Filey — the free plan</p>
-        )}
       </div>
     );
   }
@@ -2049,7 +2025,7 @@ export default function DocView({
           <p className="text-5xl font-extrabold tracking-tight" style={{ color: a }}>{docTitle}</p>
           <p className="text-sm font-medium text-neutral-500 mt-2">{form.number}</p>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <Logo />
           {showSeller && <p dir="auto" className="font-bold mt-2">{form.seller_name}</p>}
         </div>

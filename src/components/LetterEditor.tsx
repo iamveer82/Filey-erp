@@ -173,14 +173,14 @@ export function LetterEditor({
       <div className="rounded-xl border border-border bg-card">
         <button
           type="button"
-          className="flex min-h-11 w-full items-center gap-2 rounded-xl px-4 text-left text-sm hover:bg-muted/50"
+          className="flex min-h-11 w-full items-center gap-2 rounded-xl px-4 text-start text-sm hover:bg-muted/50"
           aria-expanded={settings}
           aria-controls="letter-page-settings"
           onClick={() => setSettings(!settings)}
         >
           <Settings2 size={15} />
           <span>Page & company settings</span>
-          <span className="ml-auto hidden text-xs text-muted-foreground sm:block">
+          <span className="ms-auto hidden text-xs text-muted-foreground sm:block">
             {LETTER_TEMPLATES.find((template) => template.id === form.template)?.label ||
               "Company letter"}{" "}
             · A4

@@ -159,7 +159,7 @@ function RecordContext({ targetType, targetId, className }: Props) {
           >
             {item}
             {item === "tasks" && !error && openCount > 0 && (
-              <span className="ml-1.5 rounded-full bg-primary-400/15 px-1.5 py-0.5 text-[11px] text-foreground">
+              <span className="ms-1.5 rounded-full bg-primary-400/15 px-1.5 py-0.5 text-[11px] text-foreground">
                 {openCount}
               </span>
             )}
@@ -311,7 +311,7 @@ function RecordContext({ targetType, targetId, className }: Props) {
                 >
                   {task.title}
                   {task.status === "cancelled" && (
-                    <span className="ml-2 text-xs no-underline">Cancelled</span>
+                    <span className="ms-2 text-xs no-underline">Cancelled</span>
                   )}
                 </span>
                 {task.due_date && (

@@ -65,8 +65,8 @@ export default function SuppliersTab({ data }: { data: ReportsData }) {
             key={k.label}
             className={cn(
               "p-5 border-b lg:border-b-0 border-border",
-              i < 3 && "lg:border-r",
-              i % 2 === 0 && "sm:border-r lg:border-r"
+              i < 3 && "lg:border-e",
+              i % 2 === 0 && "sm:border-e lg:border-e"
             )}
           >
             <div className="text-[13px] text-muted-foreground">{k.label}</div>
@@ -81,7 +81,7 @@ export default function SuppliersTab({ data }: { data: ReportsData }) {
       {/* Top suppliers bar + payables aging */}
       <div className="grid grid-cols-1 lg:grid-cols-2 border border-border rounded-xl overflow-hidden bg-card">
         {/* Top suppliers by PO value */}
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
+        <div className="p-5 border-b lg:border-b-0 lg:border-e border-border">
           <div className="text-[14px] font-semibold text-foreground">
             Top suppliers by PO value
           </div>
@@ -149,11 +149,11 @@ export default function SuppliersTab({ data }: { data: ReportsData }) {
         <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
-              <tr className="text-left text-muted-foreground border-b border-border">
+              <tr className="text-start text-muted-foreground border-b border-border">
                 <th className="px-5 py-2.5 font-medium text-[12px]">Supplier</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Open bills</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Open Total</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">% of Total</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Open bills</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Open Total</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">% of Total</th>
               </tr>
             </thead>
             <tbody>
@@ -170,13 +170,13 @@ export default function SuppliersTab({ data }: { data: ReportsData }) {
                   className="border-b border-border last:border-0 hover:bg-hover transition-colors"
                 >
                   <td className="px-5 py-3 text-foreground">{s.name}</td>
-                  <td className="px-5 py-3 text-right text-muted-foreground tabular-nums">
+                  <td className="px-5 py-3 text-end text-muted-foreground tabular-nums">
                     {s.billCount}
                   </td>
-                  <td className="px-5 py-3 text-right text-foreground tabular-nums font-medium">
+                  <td className="px-5 py-3 text-end text-foreground tabular-nums font-medium">
                     {aed(s.open)}
                   </td>
-                  <td className="px-5 py-3 text-right text-muted-foreground tabular-nums">
+                  <td className="px-5 py-3 text-end text-muted-foreground tabular-nums">
                     {totalPayables > 0
                       ? ((s.open / totalPayables) * 100).toFixed(1) + "%"
                       : "—"}

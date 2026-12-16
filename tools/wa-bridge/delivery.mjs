@@ -2,6 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { generateMessageIDV2 } from "@whiskeysockets/baileys";
 
+export const POLL_OPTIONS = ["Yes", "No"];
+
 /** Resolve only when WhatsApp accepts the message. Never retry ambiguous sends. */
 export async function sendConfirmed(socket, command, remember = () => {}) {
   if (!socket?.sendMessage)
@@ -34,6 +36,10 @@ export async function sendConfirmed(socket, command, remember = () => {}) {
             fileName: command.filename || path.basename(command.path),
             caption: command.caption || undefined,
           };
+  } else if (typeof command.poll === "string" && command.poll.trim()) {
+    // Owner approvals: one tap instead of typing YES. index.mjs reads the vote back.
+    if ([...command.poll].length > 255) throw new Error("A poll question is at most 255 characters.");
+    content = { poll: { name: command.poll.trim(), values: POLL_OPTIONS, selectableCount: 1 } };
   } else {
     if (typeof command.text !== "string" || !command.text.trim())
       throw new Error("Message is empty.");

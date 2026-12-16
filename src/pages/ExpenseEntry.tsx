@@ -15,6 +15,7 @@ import { agentStorageScope } from "../lib/agentStorage";
 import { isLocalMode } from "../lib/dataMode";
 import { uploadUserFile, getSavedFile, fileBytes } from "../lib/files";
 import { EXPENSE_CATEGORIES, EXPENSE_METHODS, expenseTotals, validateExpense, validateReceipt, type ExpenseDetails } from "../lib/expenseDetails";
+import { budgetReport, costCenters, loadBudgets, overAfter } from "../lib/budgets";
 
 const emptyDetails = (): ExpenseDetails => ({ version: 1, submission_id: crypto.randomUUID(), vendor: "", reference: "", currency: getDisplayCurrency() || "AED", fx_rate: getDisplayCurrency() === "AED" ? 1 : 0,
   items: [{ description: "", qty: 1, unit: "pcs", unit_price: 0 }], discount: 0, tax_rate: 0, payment_method: "Cash", payment_account_id: null, notes: "" });
@@ -38,6 +39,7 @@ export default function ExpenseEntry() {
   const [receipt, setReceipt] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [centers, setCenters] = useState<string[]>([]);
   const busy = useRef(false);
   const scope = useRef(agentStorageScope());
   const uploaded = useRef<{ file: File; attachment: NonNullable<ExpenseDetails["receipt"]> } | null>(null);
@@ -45,6 +47,15 @@ export default function ExpenseEntry() {
   const totals = expenseTotals(details);
   const locked = saving || loading || readonly;
   const set = <K extends keyof ExpenseDetails>(key: K, value: ExpenseDetails[K]) => { setDetails(previous => ({ ...previous, [key]: value })); setDirty(true); };
+
+  useEffect(() => {
+    if (readonly) return;
+    // Suggestions only: a failure here must never get in the way of logging the expense.
+    void (async () => {
+      const [budgets, expenses] = await Promise.all([loadBudgets(), fin.expenses()]);
+      setCenters([...new Set([...budgets.filter(b => b.kind === "cost_center").map(b => b.name), ...costCenters(expenses)])]);
+    })().catch(() => {});
+  }, [readonly]);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,7 +109,8 @@ export default function ExpenseEntry() {
     try {
       checkScope();
       const amount = r2(totals.total * details.fx_rate);
-      let input = { ...details, vendor: details.vendor.trim(), reference: details.reference.trim(), items: details.items.map(item => ({ ...item, description: item.description.trim(), unit: item.unit.trim() })) };
+      const { cost_center, ...rest } = details;
+      let input: ExpenseDetails = { ...rest, ...(cost_center?.trim() ? { cost_center: cost_center.trim() } : {}), vendor: details.vendor.trim(), reference: details.reference.trim(), items: details.items.map(item => ({ ...item, description: item.description.trim(), unit: item.unit.trim() })) };
       validateExpense(category, amount, date, input);
       if (receipt) {
         const mime = validateReceipt(receipt);
@@ -111,6 +123,12 @@ export default function ExpenseEntry() {
       checkScope();
       const expenseId = await fin.createExpense(category, `${input.vendor} — ${input.items.map(item => item.description).join(", ")}`.slice(0, 2000), amount, date, accountId, input);
       checkScope(); setDirty(false); toast.success("Expense saved and posted to accounting.");
+      const saved = input;
+      void (async () => {
+        const [budgets, all] = await Promise.all([loadBudgets(), fin.expenses()]);
+        for (const over of overAfter(budgetReport(budgets, all, date.slice(0, 7)), { category, details: saved }))
+          toast.info(`${over.name} is over its monthly budget: ${money(over.spent, "AED")} of ${money(over.monthly, "AED")}.`);
+      })().catch(() => {});
       navigate(`/purchase/${expenseId}`, { replace: true });
     } catch (cause) { setError(`${errMsg(cause)}${uploaded.current ? " Your receipt is kept in My Files; retrying will reuse it." : ""}`); }
     finally { busy.current = false; setSaving(false); }
@@ -146,6 +164,7 @@ export default function ExpenseEntry() {
               <Field label="Vendor / paid to"><input aria-label="Vendor / paid to" className="input" required={!readonly} maxLength={200} value={details.vendor} onChange={event => set("vendor", event.target.value)} placeholder="Business or person you paid" /></Field>
               <Field label="Expense date"><DateField aria-label="Expense date" required value={date} onChange={value => { setDate(value); setDirty(true); }} /></Field>
               <Field label="Category"><SelectMenu ariaLabel="Expense category" disabled={locked} value={category} onChange={value => { setCategory(value); setDirty(true); }} options={[...new Set([...EXPENSE_CATEGORIES, category])].map(value => ({ value, label: value }))} /></Field>
+              {(!readonly || details.cost_center) && <Field label="Cost center"><input aria-label="Cost center" className="input" list="cost-centers" maxLength={100} value={details.cost_center ?? ""} onChange={event => set("cost_center", event.target.value)} placeholder="Department, project or branch (optional)" /><datalist id="cost-centers">{centers.map(name => <option key={name} value={name} />)}</datalist></Field>}
               <Field label="Receipt / invoice number"><input aria-label="Receipt / invoice number" className="input" maxLength={200} value={details.reference} onChange={event => set("reference", event.target.value)} placeholder="Optional reference" /></Field>
               <Field label="Currency"><SelectMenu ariaLabel="Expense currency" disabled={locked} value={details.currency} searchPlaceholder="Search currencies…" onChange={value => { set("currency", value); set("fx_rate", value === "AED" ? 1 : 0); }} options={CURRENCIES.map(currency => ({ value: currency.code, label: `${currency.code} — ${currency.name}` }))} /></Field>
               {details.currency !== "AED" && <Field label={`Exchange rate · AED per 1 ${details.currency}`}><input aria-label="Exchange rate" className="input" type="number" min="0.000001" step="any" required value={details.fx_rate || ""} onChange={event => set("fx_rate", Number(event.target.value))} /><p className="mt-1 text-xs text-muted-foreground">Confirm the rate on your receipt. Saved with this expense.</p></Field>}
@@ -161,7 +180,7 @@ export default function ExpenseEntry() {
                 <Field label="Unit"><input aria-label={`Item ${index + 1} unit`} className="input" list="expense-units" required maxLength={30} value={item.unit} onChange={event => set("items", details.items.map((line, i) => i === index ? { ...line, unit: event.target.value } : line))} /></Field>
                 <Field label="Unit price"><input aria-label={`Item ${index + 1} unit price`} className="input" type="number" min="0" step="any" required value={item.unit_price} onChange={event => set("items", details.items.map((line, i) => i === index ? { ...line, unit_price: Number(event.target.value) } : line))} /></Field>
                 {!readonly && <button type="button" aria-label={`Remove item ${index + 1}`} disabled={details.items.length === 1} className="btn-ghost h-10 w-10 !p-0 self-end sm:self-start sm:mt-6" onClick={() => set("items", details.items.filter((_, i) => i !== index))}><Trash2 size={15} /></button>}
-                <p className="col-span-2 text-right text-xs tabular-nums sm:col-span-5">Line total <strong className="ml-2 font-medium">{money(r2(item.qty * item.unit_price), details.currency)}</strong></p>
+                <p className="col-span-2 text-end text-xs tabular-nums sm:col-span-5">Line total <strong className="ms-2 font-medium">{money(r2(item.qty * item.unit_price), details.currency)}</strong></p>
               </div>)}
             </div>
             {!readonly && <div className="border-t border-border px-5 py-3"><button type="button" className="btn-ghost" disabled={details.items.length >= 100} onClick={() => set("items", [...details.items, { description: "", qty: 1, unit: "pcs", unit_price: 0 }])}><Plus size={15} />Add item</button></div>}

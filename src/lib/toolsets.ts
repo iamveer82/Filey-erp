@@ -146,6 +146,8 @@ export const TOOLSETS: Record<string, { about: string; tools: string[] }> = {
       "post_journal_entry",
       "list_fixed_assets",
       "add_fixed_asset",
+      "budget_report",
+      "set_budget",
       "post_depreciation",
       "list_bank_accounts",
       "save_bank_account",
@@ -211,6 +213,7 @@ export const TOOLSETS: Record<string, { about: string; tools: string[] }> = {
     about: "Email, WhatsApp, connected apps, campaigns",
     tools: [
       "send_gmail",
+      "customer_emails",
       "send_whatsapp",
       "send_whatsapp_file", "email_owner",
       "send_invoice_whatsapp",

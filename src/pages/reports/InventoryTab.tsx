@@ -62,8 +62,8 @@ export default function InventoryTab({ data }: { data: ReportsData }) {
             key={k.label}
             className={cn(
               "p-5 border-b lg:border-b-0 border-border",
-              i < 3 && "lg:border-r",
-              i % 2 === 0 && "sm:border-r lg:border-r"
+              i < 3 && "lg:border-e",
+              i % 2 === 0 && "sm:border-e lg:border-e"
             )}
           >
             <div className="text-[13px] text-muted-foreground">{k.label}</div>
@@ -77,7 +77,7 @@ export default function InventoryTab({ data }: { data: ReportsData }) {
       {/* Inventory value by category + category distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-2 border border-border rounded-xl overflow-hidden bg-card">
         {/* Bar chart */}
-        <div className="p-5 border-b lg:border-b-0 lg:border-r border-border">
+        <div className="p-5 border-b lg:border-b-0 lg:border-e border-border">
           <div className="text-[14px] font-semibold text-foreground">
             Inventory Value by Category
           </div>
@@ -154,12 +154,12 @@ export default function InventoryTab({ data }: { data: ReportsData }) {
         <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
-              <tr className="text-left text-muted-foreground border-b border-border">
+              <tr className="text-start text-muted-foreground border-b border-border">
                 <th className="px-5 py-2.5 font-medium text-[12px]">SKU</th>
                 <th className="px-5 py-2.5 font-medium text-[12px]">Name</th>
                 <th className="px-5 py-2.5 font-medium text-[12px]">Category</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Stock</th>
-                <th className="px-5 py-2.5 font-medium text-[12px] text-right">Reorder Level</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Stock</th>
+                <th className="px-5 py-2.5 font-medium text-[12px] text-end">Reorder Level</th>
                 <th className="px-5 py-2.5 font-medium text-[12px]">Status</th>
               </tr>
             </thead>
@@ -189,10 +189,10 @@ export default function InventoryTab({ data }: { data: ReportsData }) {
                     <td className="px-5 py-3 text-muted-foreground">
                       {p.category || "Other"}
                     </td>
-                    <td className="px-5 py-3 text-right text-foreground tabular-nums">
+                    <td className="px-5 py-3 text-end text-foreground tabular-nums">
                       {num(qty)}
                     </td>
-                    <td className="px-5 py-3 text-right text-muted-foreground tabular-nums">
+                    <td className="px-5 py-3 text-end text-muted-foreground tabular-nums">
                       {num(Number(p.reorder_level) || 0)}
                     </td>
                     <td className="px-5 py-3">

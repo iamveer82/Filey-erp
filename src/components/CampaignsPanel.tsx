@@ -140,7 +140,7 @@ export default function CampaignsPanel({ leads }: { leads: Lead[] }) {
             {progress.failed ? ` · ${progress.failed} failed` : ""}
           </span>
           <button
-            className="btn-secondary ml-auto"
+            className="btn-secondary ms-auto"
             onClick={() => {
               stopRef.current = true;
             }}

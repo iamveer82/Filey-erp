@@ -45,7 +45,7 @@ export const DialogContent = forwardRef<
     >
       {children}
       {showClose && <DialogPrimitive.Close
-        className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-hover hover:text-foreground cursor-pointer transition-colors"
+        className="absolute end-3 top-3 grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-hover hover:text-foreground cursor-pointer transition-colors"
         aria-label="Close"
       >
         <X size={16} />
@@ -59,7 +59,7 @@ export function DialogHeader({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex flex-col gap-1.5 text-left", className)} {...props} />;
+  return <div className={cn("flex flex-col gap-1.5 text-start", className)} {...props} />;
 }
 
 export function DialogFooter({

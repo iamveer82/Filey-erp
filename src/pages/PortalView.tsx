@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import DocView, { type DocViewForm, type DocViewLabels } from "../components/DocView";
 import { splitItemMeta } from "../lib/docItems";
 import { Spinner, EmptyState } from "../components/ui";
+import QuoteSignBox from "../components/QuoteSignBox";
 
 
 /* Public, unauthenticated document viewer for shared links.
@@ -27,6 +28,7 @@ function tokenFromHash(): string {
 export default function PortalView() {
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
   const [shared, setShared] = useState<SharedDoc | null>(null);
+  const [signedBy, setSignedBy] = useState("");
 
   useEffect(() => {
     const token = tokenFromHash();
@@ -146,8 +148,10 @@ export default function PortalView() {
   };
 
   const labels: DocViewLabels = labelsFor(shared.doc_type);
-  const status = String(d.status || "draft");
+  const status = signedBy ? "accepted" : String(d.status || "draft");
   const paid = status === "paid";
+  const quote = shared.doc_type === "quotation";
+  const expired = quote && !!form.due_date && form.due_date < new Date().toISOString().slice(0, 10);
 
   return (
     <div className="min-h-screen bg-muted px-4 py-10">
@@ -157,11 +161,20 @@ export default function PortalView() {
             Payment received - thank you!
           </div>
         )}
+        {quote && status === "accepted" && (
+          <div role="status" className="mb-4 rounded-xl bg-success/10 px-4 py-2.5 text-sm font-medium text-success">
+            {signedBy ? `Thank you, ${signedBy}. This quotation is accepted and signed; the seller has been told.` : "This quotation has been accepted."}
+          </div>
+        )}
 
         {/* ponytail: customer-facing invoice stays English regardless of app lang */}
         <div className="paper-texture rounded-xl border border-border p-8 shadow-sm min-h-[1123px]" data-no-i18n dir="ltr">
           <DocView form={form} labels={labels} />
         </div>
+
+        {quote && status !== "accepted" && status !== "declined" && (expired
+          ? <p className="mt-6 rounded-xl border border-border bg-muted px-4 py-3 text-center text-sm text-muted-foreground">This quotation has expired. Ask the seller for a new one.</p>
+          : <QuoteSignBox token={tokenFromHash()} onSigned={setSignedBy} />)}
 
         {shared.doc_type === "invoice" && !paid && (
           <div className="mt-6 rounded-xl border border-border bg-muted px-4 py-3 text-center text-sm text-muted-foreground">

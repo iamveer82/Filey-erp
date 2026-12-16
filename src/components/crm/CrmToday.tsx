@@ -136,7 +136,7 @@ export default function CrmToday({
                 </Link>
               ) : (
                 <button
-                  className="text-sm text-left font-medium hover:underline"
+                  className="text-sm text-start font-medium hover:underline"
                   onClick={() => onOpen(item.kind as CrmObject, item.row)}
                 >
                   {item.title}

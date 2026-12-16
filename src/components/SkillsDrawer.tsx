@@ -72,7 +72,7 @@ export default function SkillsDrawer({
       onClick={onClose}
     >
       <div
-        className="absolute right-0 top-0 flex h-full w-[26rem] max-w-[90vw] flex-col bg-white shadow-sm"
+        className="absolute end-0 top-0 flex h-full w-[26rem] max-w-[90vw] flex-col bg-white shadow-sm"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-brand-200 px-4 py-3">
@@ -146,7 +146,7 @@ export default function SkillsDrawer({
                       <span
                         className={cn(
                           "absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all",
-                          s.enabled ? "left-[18px]" : "left-0.5"
+                          s.enabled ? "start-[18px]" : "start-0.5"
                         )}
                       />
                     </button>
